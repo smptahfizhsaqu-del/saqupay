@@ -139,13 +139,16 @@
       <div class="besar">Riwayat per kelas</div>
       <label>Kelas</label>
       <select id="rkKelas"></select>
-      <label>Periode</label>
-      <select id="rkPeriode">
-        <option value="hari_ini">Hari ini</option>
-        <option value="tujuh_hari">7 hari terakhir</option>
-        <option value="bulan_ini" selected>Bulan ini</option>
-        <option value="semua">Semua</option>
-      </select>
+      <label>Dari tanggal</label>
+      <input id="rkAwal" type="date">
+      <label>Sampai tanggal</label>
+      <input id="rkAkhir" type="date">
+      <div style="display:flex;gap:6px">
+        <button class="abu" style="margin-top:8px" onclick="isiRentang('hari_ini')">Hari ini</button>
+        <button class="abu" style="margin-top:8px" onclick="isiRentang('tujuh_hari')">7 hari</button>
+        <button class="abu" style="margin-top:8px" onclick="isiRentang('bulan_ini')">Bulan ini</button>
+        <button class="abu" style="margin-top:8px" onclick="isiRentang('semua')">Semua</button>
+      </div>
       <button onclick="tampilKelas()">Tampilkan</button>
       <div id="pesanKelas" class="pesan"></div>
       <div id="ringkasKelas" style="margin-top:10px;overflow-x:auto"></div>
@@ -174,7 +177,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxg60hlqOu_xPAydyV_AgHt
 // ----- Variabel bersama -----
 let token = null, sesi = null, kartuAktif = null, pemindai = null;
 let daftarPenjual = [];
-let kelasTerpilih = '', periodeTerpilih = 'bulan_ini';
+let kelasTerpilih = '', awalTerpilih = '', akhirTerpilih = '';
 let menuLama = null; // nama menu yang sedang diubah (null = mode tambah)
 let krPenjual = [], krMenu = {}, krItems = [], krKartuAktif = null, krTimer = null;
 
@@ -782,6 +785,28 @@ async function pCairkan() {
   }
 }
 
+// ----- Pilihan tanggal untuk riwayat kelas -----
+function fmtTgl(d) {
+  const p = function (n) { return String(n).padStart(2, '0'); };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+function isiRentang(jenis) {
+  const sekarang = new Date();
+  let awal = '', akhir = '';
+  if (jenis === 'hari_ini') {
+    awal = akhir = fmtTgl(sekarang);
+  } else if (jenis === 'tujuh_hari') {
+    awal = fmtTgl(new Date(sekarang.getFullYear(), sekarang.getMonth(), sekarang.getDate() - 6));
+    akhir = fmtTgl(sekarang);
+  } else if (jenis === 'bulan_ini') {
+    awal = fmtTgl(new Date(sekarang.getFullYear(), sekarang.getMonth(), 1));
+    akhir = fmtTgl(sekarang);
+  }
+  $('rkAwal').value = awal;
+  $('rkAkhir').value = akhir;
+}
+  
 // ----- Bendahara: riwayat per kelas -----
 async function muatKelas() {
   try {
@@ -807,18 +832,24 @@ async function muatKelas() {
 
 async function tampilKelas() {
   const kelas = $('rkKelas').value;
-  const periode = $('rkPeriode').value;
+  const awal = $('rkAwal').value;
+  const akhir = $('rkAkhir').value;
   if (!kelas) { tampil('pesanKelas', 'Pilih kelas dulu', 'err'); return; }
+  if (awal && akhir && awal > akhir) {
+    tampil('pesanKelas', 'Tanggal awal tidak boleh setelah tanggal akhir', 'err');
+    return;
+  }
   sembunyi('pesanKelas');
   $('rincianKelas').innerHTML = '';
   const kotak = $('ringkasKelas');
   kotak.textContent = 'Memuat ringkasan...';
   try {
-    const r = await panggil('apiRingkasanKelas', token, kelas, periode);
+    const r = await panggil('apiRingkasanKelas', token, kelas, awal, akhir);
     if (sesiHabis(r)) return;
     if (!r.ok) { kotak.textContent = ''; tampil('pesanKelas', r.pesan, 'err'); return; }
     kelasTerpilih = kelas;
-    periodeTerpilih = periode;
+    awalTerpilih = awal;
+    akhirTerpilih = akhir;
     if (r.daftar.length === 0) { kotak.textContent = 'Tidak ada santri di kelas ini.'; return; }
     kotak.innerHTML = '';
     let tTopup = 0, tBelanja = 0, tSaldo = 0, tJumlah = 0;
@@ -869,7 +900,7 @@ async function bukaRincian(idKartu, nama) {
   const kotak = $('rincianKelas');
   kotak.textContent = 'Memuat rincian...';
   try {
-    const r = await panggil('apiRincianKelas', token, kelasTerpilih, periodeTerpilih, idKartu);
+    const r = await panggil('apiRincianKelas', token, kelasTerpilih, awalTerpilih, akhirTerpilih, idKartu);
     if (sesiHabis(r)) return;
     if (!r.ok) { kotak.textContent = r.pesan; return; }
     kotak.innerHTML = '';
@@ -911,6 +942,7 @@ enter('krNamaManual', function () { $('krHargaManual').focus(); });
 enter('krHargaManual', krTambahManual);
 
 window.onload = function () {
+  isiRentang('bulan_ini');
   if (!pulihkanSesi()) $('user').focus();
 };
 </script>
