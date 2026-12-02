@@ -100,7 +100,7 @@
       <div id="daftarMenu" style="margin-bottom:8px">Memuat...</div>
       <label id="emJudul">Tambah menu baru</label>
       <input id="emNama" autocomplete="off" maxlength="50" placeholder="Nama menu">
-      <input id="emHarga" inputmode="numeric" autocomplete="off" placeholder="Harga (Rp)" style="margin-top:6px">
+      <input id="emHarga" inputmode="numeric" autocomplete="off" placeholder="Harga (Rp), kosongkan jika harga bebas" style="margin-top:6px">
       <button id="btnMenu" onclick="simpanMenu()">Tambah menu</button>
       <button id="btnBatalMenu" class="abu hide" onclick="batalEditMenu()">Batal ubah</button>
       <div id="pesanMenu" class="pesan"></div>
@@ -398,9 +398,19 @@ function krGantiPenjual() {
   }
   daftar.forEach(function (x) {
     const b = document.createElement('button');
-    b.textContent = x.nama + ' (' + rupiah(x.harga) + ')';
+    b.textContent = x.nama + (x.harga > 0 ? ' (' + rupiah(x.harga) + ')' : ' (isi harga)');
     b.style.cssText = 'flex:1 1 45%;width:auto;margin:0;padding:10px;font-size:15px;';
-    b.onclick = function () { krTambah(id, x.nama, x.harga); };
+    b.onclick = function () {
+      if (x.harga > 0) {
+        krTambah(id, x.nama, x.harga);
+      } else {
+        // menu tanpa harga: nama diisi otomatis, kasir tinggal ketik harga
+        $('krNamaManual').value = x.nama;
+        $('krHargaManual').value = '';
+        $('krHargaManual').focus();
+        tampil('pesanKr', 'Isi harga untuk "' + x.nama + '", lalu tekan Tambah ke keranjang', 'ok');
+      }
+    };
     kotak.appendChild(b);
   });
 }
@@ -599,7 +609,7 @@ function tampilMenu(daftar) {
     baris.style.cssText = 'display:flex;align-items:center;gap:6px;border-bottom:1px solid #e2e8e4;padding:6px 0';
     const teks = document.createElement('div');
     teks.style.cssText = 'flex:1';
-    teks.textContent = x.nama + ' (' + rupiah(x.harga) + ')';
+    teks.textContent = x.nama + ' (' + (x.harga > 0 ? rupiah(x.harga) : 'harga bebas') + ')';
     const ubah = document.createElement('button');
     ubah.textContent = 'Ubah';
     ubah.className = 'abu';
@@ -619,7 +629,7 @@ function tampilMenu(daftar) {
 function mulaiUbahMenu(nama, harga) {
   menuLama = nama;
   $('emNama').value = nama;
-  $('emHarga').value = harga;
+  $('emHarga').value = harga > 0 ? harga : '';
   $('emJudul').textContent = 'Ubah menu: ' + nama;
   $('btnMenu').textContent = 'Simpan perubahan';
   lihat('btnBatalMenu', true);
@@ -640,7 +650,6 @@ async function simpanMenu() {
   const nama = $('emNama').value.trim();
   const harga = angka($('emHarga').value);
   if (!nama) { tampil('pesanMenu', 'Isi nama menu', 'err'); return; }
-  if (harga <= 0) { tampil('pesanMenu', 'Isi harga menu', 'err'); return; }
   $('btnMenu').disabled = true;
   try {
     const r = menuLama === null
