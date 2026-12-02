@@ -129,22 +129,22 @@
       <div id="sKelas" style="color:#4a5a52"></div>
       <div style="margin-top:10px;color:#4a5a52">Saldo</div>
       <div class="besar" id="sSaldo" style="font-size:30px;color:#1b5e3f"></div>
-      <div id="sMenunggu" style="font-size:13px"></div>
     </div>
     <div class="kartu">
-      <div class="besar">Tarik tunai</div>
-      <label>Nominal (Rp)</label>
-      <input id="sNominal" inputmode="numeric" autocomplete="off">
-      <label>PIN</label>
-      <input id="sPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
-      <button id="btnTarik" onclick="sTarik()">Ajukan tarik tunai</button>
+      <div class="besar">Rincian transaksi</div>
+      <label>Dari tanggal</label>
+      <input id="sAwal" type="date">
+      <label>Sampai tanggal</label>
+      <input id="sAkhir" type="date">
+      <div style="display:flex;gap:6px">
+        <button class="abu" style="margin-top:8px" onclick="isiRentangSantri('hari_ini'); sMuatRiwayat()">Hari ini</button>
+        <button class="abu" style="margin-top:8px" onclick="isiRentangSantri('tujuh_hari'); sMuatRiwayat()">7 hari</button>
+        <button class="abu" style="margin-top:8px" onclick="isiRentangSantri('bulan_ini'); sMuatRiwayat()">Bulan ini</button>
+        <button class="abu" style="margin-top:8px" onclick="isiRentangSantri('semua'); sMuatRiwayat()">Semua</button>
+      </div>
+      <button onclick="sMuatRiwayat()">Tampilkan</button>
       <div id="pesanSantri" class="pesan"></div>
-      <div style="font-size:13px;color:#4a5a52;margin-top:8px">Setelah mengajukan, temui bendahara untuk menerima uang tunai.</div>
-    </div>
-    <div class="kartu">
-      <div class="besar">Riwayat transaksi</div>
-      <button class="abu" onclick="sMuatRiwayat()">Muat ulang riwayat</button>
-      <div id="sRiwayat" style="margin-top:10px;overflow-x:auto">Memuat...</div>
+      <div id="sRiwayat" style="margin-top:10px;overflow-x:auto"></div>
     </div>
   </div>
   
@@ -167,13 +167,6 @@
       <button class="abu" onclick="bendaharaReset()">Batal</button>
     </div>
     <div id="pesanBend" class="pesan"></div>
-
-    <div class="kartu">
-      <div class="besar">Penarikan tunai santri</div>
-      <button class="abu" onclick="muatPenarikan()">Muat ulang</button>
-      <div id="pesanTarik" class="pesan"></div>
-      <div id="daftarTarik" style="margin-top:10px">Memuat...</div>
-    </div>
     
     <div class="kartu">
       <div class="besar">Riwayat per kelas</div>
@@ -320,7 +313,7 @@ async function masukKlik() {
   try {
     const santri = $('jenisLogin').value === 'santri';
     const r = santri
-      ? await panggil('masukSantri', $('user').value.trim().toUpperCase(), $('pass').value)
+      ? await panggil('masukSantri', $('user').value.trim(), $('pass').value)
       : await panggil('masuk', $('user').value, $('pass').value);
     $('pass').value = '';
     if (!r.ok) { tampil('pesanLogin', r.pesan, 'err'); return; }
@@ -349,15 +342,16 @@ function tampilkanHalaman() {
   lihat('penjual', sesi.peran === 'penjual');
   lihat('bendahara', sesi.peran === 'bendahara');
   lihat('santri', sesi.peran === 'santri');
-  sembunyi('pesanBend'); sembunyi('pesanCair'); sembunyi('pesanTarik'); sembunyi('pesanSantri');
+  sembunyi('pesanBend'); sembunyi('pesanCair'); sembunyi('pesanSantri');
   if (sesi.peran === 'kasir') {
     krTransaksiBaru(); krMuat();
   } else if (sesi.peran === 'penjual') {
     muatRingkasPenjual(); muatMenu();
   } else if (sesi.peran === 'santri') {
+    isiRentangSantri('bulan_ini');
     sMuat(); sMuatRiwayat();
   } else {
-    bendaharaReset(); muatPenjual(); muatKelas(); muatPenarikan();
+    bendaharaReset(); muatPenjual(); muatKelas();
   }
 }
 
@@ -983,128 +977,75 @@ async function bukaRincian(idKartu, nama) {
 // ----- Pilihan jenis login -----
 function gantiJenisLogin() {
   const santri = $('jenisLogin').value === 'santri';
-  $('lblUser').textContent = santri ? 'Kode kartu' : 'Username';
-  $('lblPass').textContent = santri ? 'PIN' : 'Password';
-  $('user').autocapitalize = santri ? 'characters' : 'none';
+  $('lblUser').textContent = santri ? 'NISN' : 'Username';
+  $('lblPass').textContent = santri ? 'PIN transaksi' : 'Password';
+  $('user').autocapitalize = 'none';
+  $('user').inputMode = santri ? 'numeric' : 'text';
   $('pass').inputMode = santri ? 'numeric' : 'text';
   $('user').value = '';
   $('pass').value = '';
   sembunyi('pesanLogin');
 }
 
-// ----- Santri -----
+// ----- Santri: saldo dan rincian transaksi -----
+function isiRentangSantri(jenis) {
+  const sekarang = new Date();
+  let awal = '', akhir = '';
+  if (jenis === 'hari_ini') {
+    awal = akhir = fmtTgl(sekarang);
+  } else if (jenis === 'tujuh_hari') {
+    awal = fmtTgl(new Date(sekarang.getFullYear(), sekarang.getMonth(), sekarang.getDate() - 6));
+    akhir = fmtTgl(sekarang);
+  } else if (jenis === 'bulan_ini') {
+    awal = fmtTgl(new Date(sekarang.getFullYear(), sekarang.getMonth(), 1));
+    akhir = fmtTgl(sekarang);
+  }
+  $('sAwal').value = awal;
+  $('sAkhir').value = akhir;
+}
+
 async function sMuat() {
   try {
     const r = await panggil('apiSantriSaya', token);
     if (sesiHabis(r)) return;
     if (!r.ok) { tampil('pesanSantri', r.pesan, 'err'); return; }
     $('sNama').textContent = r.nama;
-    $('sKelas').textContent = 'Kelas ' + r.kelas + ' | ' + r.id_kartu;
+    $('sKelas').textContent = 'Kelas ' + r.kelas + (r.nisn ? ' | NISN ' + r.nisn : '');
     $('sSaldo').textContent = rupiah(r.saldo);
-    $('sMenunggu').textContent = r.menunggu > 0
-      ? 'Tarik tunai menunggu diproses: ' + rupiah(r.menunggu) : '';
   } catch (e) {
     tampil('pesanSantri', 'Koneksi bermasalah, coba lagi', 'err');
   }
 }
 
 async function sMuatRiwayat() {
+  const awal = $('sAwal').value;
+  const akhir = $('sAkhir').value;
+  if (awal && akhir && awal > akhir) {
+    tampil('pesanSantri', 'Tanggal awal tidak boleh setelah tanggal akhir', 'err');
+    return;
+  }
+  sembunyi('pesanSantri');
   const kotak = $('sRiwayat');
-  kotak.textContent = 'Memuat riwayat...';
+  kotak.textContent = 'Memuat rincian...';
   try {
-    const r = await panggil('apiRiwayatSantri', token);
+    const r = await panggil('apiRiwayatSantri', token, awal, akhir);
     if (sesiHabis(r)) return;
-    if (!r.ok) { kotak.textContent = r.pesan; return; }
-    if (r.transaksi.length === 0) { kotak.textContent = 'Belum ada transaksi.'; return; }
+    if (!r.ok) { kotak.textContent = ''; tampil('pesanSantri', r.pesan, 'err'); return; }
+    if (r.transaksi.length === 0) { kotak.textContent = 'Tidak ada transaksi pada periode ini.'; return; }
     kotak.innerHTML = '';
     kotak.appendChild(tabelDari(['Waktu', 'Keterangan', 'Nominal', 'Saldo'],
       r.transaksi.map(function (x) {
         return [x.waktu, x.keterangan, (x.masuk ? '+' : '-') + rupiah(x.nominal), rupiah(x.saldo_sesudah)];
       })));
-  } catch (e) {
-    kotak.textContent = 'Koneksi bermasalah, coba lagi';
-  }
-}
-
-async function sTarik() {
-  const nominal = angka($('sNominal').value);
-  const pin = $('sPin').value;
-  if (nominal <= 0) { tampil('pesanSantri', 'Isi nominal tarik tunai', 'err'); return; }
-  if (!/^\d{6,8}$/.test(pin)) { tampil('pesanSantri', 'PIN harus 6 sampai 8 angka', 'err'); return; }
-  if (!confirm('Ajukan tarik tunai ' + rupiah(nominal) + '? Saldo langsung dipotong.')) return;
-  $('btnTarik').disabled = true;
-  try {
-    const r = await panggil('apiTarikTunai', token, nominal, pin);
-    $('sPin').value = '';
-    if (sesiHabis(r)) return;
-    if (r.ok) {
-      $('sNominal').value = '';
-      await sMuat();
-      sMuatRiwayat();
-      tampil('pesanSantri', '✔ Pengajuan ' + rupiah(r.nominal) +
-        ' tercatat. Temui bendahara untuk menerima uang tunai.', 'ok');
-    } else if (r.pesan.indexOf('dikunci') >= 0) {
-      keluarLokal(r.pesan);
-    } else {
-      tampil('pesanSantri', r.pesan, 'err');
+    if (r.terpotong) {
+      const n = document.createElement('div');
+      n.style.cssText = 'font-size:13px;color:#4a5a52;margin-top:6px';
+      n.textContent = 'Hanya 300 transaksi terbaru yang ditampilkan. Persempit rentang tanggal untuk melihat yang lebih lama.';
+      kotak.appendChild(n);
     }
   } catch (e) {
-    tampil('pesanSantri', 'Koneksi bermasalah. Cek dulu riwayat sebelum mengulang.', 'err');
-  } finally {
-    $('btnTarik').disabled = false;
-  }
-}
-
-// ----- Bendahara: penarikan tunai santri -----
-async function muatPenarikan() {
-  const kotak = $('daftarTarik');
-  try {
-    const r = await panggil('apiDaftarPenarikan', token);
-    if (sesiHabis(r)) return;
-    if (!r.ok) { kotak.textContent = r.pesan; return; }
-    kotak.innerHTML = '';
-    if (r.daftar.length === 0) { kotak.textContent = 'Tidak ada penarikan yang menunggu.'; return; }
-    r.daftar.forEach(function (x) {
-      const baris = document.createElement('div');
-      baris.style.cssText = 'border-bottom:1px solid #e2e8e4;padding:8px 0';
-      const teks = document.createElement('div');
-      teks.textContent = x.nama + ' (kelas ' + x.kelas + ') | ' + rupiah(x.nominal) + ' | ' + x.waktu;
-      const aksi = document.createElement('div');
-      aksi.style.cssText = 'display:flex;gap:6px';
-      const ok = document.createElement('button');
-      ok.textContent = 'Sudah diserahkan';
-      ok.style.cssText = 'margin:6px 0 0;padding:8px;font-size:14px';
-      ok.onclick = function () { prosesPenarikan(x.id, 'selesai'); };
-      const tolak = document.createElement('button');
-      tolak.textContent = 'Tolak';
-      tolak.style.cssText = 'margin:6px 0 0;padding:8px;font-size:14px;background:#a33a2d';
-      tolak.onclick = function () { prosesPenarikan(x.id, 'tolak'); };
-      aksi.appendChild(ok);
-      aksi.appendChild(tolak);
-      baris.appendChild(teks);
-      baris.appendChild(aksi);
-      kotak.appendChild(baris);
-    });
-  } catch (e) {
-    kotak.textContent = 'Koneksi bermasalah, coba lagi';
-  }
-}
-
-async function prosesPenarikan(id, aksi) {
-  let catatan = '';
-  if (aksi === 'tolak') {
-    catatan = prompt('Alasan penolakan (saldo santri akan dikembalikan):');
-    if (catatan === null) return;
-  } else if (!confirm('Pastikan uang tunai sudah diserahkan ke santri. Lanjut?')) {
-    return;
-  }
-  try {
-    const r = await panggil('apiProsesPenarikan', token, id, aksi, catatan);
-    if (sesiHabis(r)) return;
-    tampil('pesanTarik', r.ok ? '✔ ' + r.pesan : r.pesan, r.ok ? 'ok' : 'err');
-    muatPenarikan();
-  } catch (e) {
-    tampil('pesanTarik', 'Koneksi bermasalah. Muat ulang daftar sebelum mengulang.', 'err');
+    kotak.textContent = '';
+    tampil('pesanSantri', 'Koneksi bermasalah, coba lagi', 'err');
   }
 }
   
@@ -1123,8 +1064,6 @@ enter('krKartu', krCekKartu);
 enter('krPin', krBayar);
 enter('krNamaManual', function () { $('krHargaManual').focus(); });
 enter('krHargaManual', krTambahManual);
-enter('sNominal', function () { $('sPin').focus(); });
-enter('sPin', sTarik);
 
 window.onload = function () {
   isiRentang('bulan_ini');
