@@ -100,7 +100,7 @@
       <div id="daftarMenu" style="margin-bottom:8px">Memuat...</div>
       <label id="emJudul">Tambah menu baru</label>
       <input id="emNama" autocomplete="off" maxlength="50" placeholder="Nama menu">
-      <input id="emHarga" inputmode="numeric" autocomplete="off" placeholder="Harga (Rp), kosongkan jika harga bebas" style="margin-top:6px">
+      <input id="emHarga" inputmode="numeric" autocomplete="off" placeholder="Harga (Rp), boleh dikosongkan" style="margin-top:6px">
       <button id="btnMenu" onclick="simpanMenu()">Tambah menu</button>
       <button id="btnBatalMenu" class="abu hide" onclick="batalEditMenu()">Batal ubah</button>
       <div id="pesanMenu" class="pesan"></div>
@@ -398,7 +398,7 @@ function krGantiPenjual() {
   }
   daftar.forEach(function (x) {
     const b = document.createElement('button');
-    b.textContent = x.nama + (x.harga > 0 ? ' (' + rupiah(x.harga) + ')' : ' (isi harga)');
+    b.textContent = x.harga > 0 ? x.nama + ' (' + rupiah(x.harga) + ')' : x.nama;
     b.style.cssText = 'flex:1 1 45%;width:auto;margin:0;padding:10px;font-size:15px;';
     b.onclick = function () {
       if (x.harga > 0) {
@@ -609,7 +609,7 @@ function tampilMenu(daftar) {
     baris.style.cssText = 'display:flex;align-items:center;gap:6px;border-bottom:1px solid #e2e8e4;padding:6px 0';
     const teks = document.createElement('div');
     teks.style.cssText = 'flex:1';
-    teks.textContent = x.nama + ' (' + (x.harga > 0 ? rupiah(x.harga) : 'harga bebas') + ')';
+    teks.textContent = x.harga > 0 ? x.nama + ' (' + rupiah(x.harga) + ')' : x.nama;
     const ubah = document.createElement('button');
     ubah.textContent = 'Ubah';
     ubah.className = 'abu';
