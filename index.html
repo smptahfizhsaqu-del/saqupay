@@ -26,7 +26,7 @@
   .hide { display: none; }
   .pane-off { display: none !important; }
 
-  /* Menu: HP = bar bawah, laptop = menu samping */
+  /* ===== Menu: HP = bar bawah, laptop = menu samping ===== */
   #menu { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex;
           background: #fff; border-top: 1px solid #d5ddd8;
           padding-bottom: env(safe-area-inset-bottom); }
@@ -37,6 +37,21 @@
   #menu button.aktif { color: #1b5e3f; font-weight: bold; }
   body.ada-menu .wrap { padding-bottom: 90px; }
 
+  /* ===== Responsif ===== */
+  .dua > div { min-width: 0; }
+  .baris { display: flex; gap: 6px; flex-wrap: wrap; }
+  .baris button { flex: 1 1 auto; width: auto; margin: 8px 0 0; padding: 9px 8px; font-size: 14px; }
+  .kartu table td { font-variant-numeric: tabular-nums; }
+  .kartu table tr:nth-child(even) td { background: #f6f9f7; }
+  .rata-kanan { text-align: right !important; }
+  #rincianKelas td:first-child, #sRiwayat td:first-child, #riwayatPenjual td:first-child { white-space: nowrap; }
+  #ringkasKelas th:first-child, #ringkasKelas td:first-child { position: sticky; left: 0; background: #fff; z-index: 1; }
+  #ringkasKelas tr:nth-child(even) td:first-child { background: #f6f9f7; }
+
+  @media (max-width: 899px) {
+    input, select { min-height: 44px; }
+  }
+
   @media (min-width: 900px) {
     #menu { top: 0; right: auto; width: 200px; flex-direction: column; gap: 4px;
             padding: 16px 8px; border-top: 0; border-right: 1px solid #d5ddd8; }
@@ -44,7 +59,33 @@
                    padding: 12px; font-size: 15px; border-radius: 8px; text-align: left; }
     #menu button.aktif { background: #dff3e6; }
     body.ada-menu { padding-left: 200px; }
-    body.ada-menu .wrap { max-width: 760px; padding-bottom: 16px; }
+    body.ada-menu .wrap { max-width: 1000px; padding-bottom: 16px; }
+
+    body.ada-menu input, body.ada-menu select { font-size: 16px; padding: 10px 12px; }
+    body.ada-menu .wrap button { width: auto; margin-right: 8px; padding: 10px 18px; font-size: 16px; }
+    body.ada-menu .wrap .baris button { flex: 0 1 auto; margin: 8px 0 0; padding: 8px 12px; font-size: 14px; }
+
+    .dua { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; align-items: start; }
+    .dua.kiri { grid-template-columns: 300px minmax(0, 1fr); }
+
+    #kr1:not(.hide) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+    #kr1 > .kartu { margin-bottom: 0; }
+    #kr1 > .kartu:nth-child(1) { grid-column: 1; grid-row: 1 / span 2; }
+    #kr1 > .kartu:nth-child(2) { grid-column: 2; grid-row: 1; }
+    #kr1 > .kartu:nth-child(3) { grid-column: 2; grid-row: 2; }
+    #krMenu button { flex: 1 1 30% !important; }
+
+    #kr2, #kr3, #kamera { max-width: 520px; margin-left: auto; margin-right: auto; }
+    #b1, #b2, #mSaldo { max-width: 520px; }
+    #rkKelas { max-width: 320px; }
+
+    #bar:not(.hide) { display: flex; justify-content: space-between; align-items: center; }
+    #bar button { margin: 0; }
+
+    body.ada-menu .kartu table { font-size: 14px !important; }
+    #ringkasKelas, #rincianKelas, #sRiwayat, #riwayatPenjual { max-height: 65vh; overflow: auto !important; }
+    .kartu table th { position: sticky; top: 0; background: #fff; z-index: 2; }
+    #ringkasKelas th:first-child { z-index: 3; }
   }
 </style>
 </head>
@@ -80,144 +121,176 @@
     <button class="abu" onclick="tutupKamera()">Tutup kamera</button>
   </div>
 
-  <!-- KASIR BERSAMA: KERANJANG BEBERAPA PENJUAL -->
+  <!-- KASIR -->
   <div id="keranjang" class="hide">
-    <div id="kr1">
-      <div class="kartu">
-        <div class="besar">Pilih barang</div>
-        <label>Penjual</label>
-        <select id="krPenjual" onchange="krGantiPenjual()"></select>
-        <div id="krMenu" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
-        <label>Atau ketik barang di luar menu</label>
-        <input id="krNamaManual" autocomplete="off" maxlength="50" placeholder="Nama barang">
-        <input id="krHargaManual" inputmode="numeric" autocomplete="off" placeholder="Harga (Rp)" style="margin-top:6px">
-        <button class="abu" onclick="krTambahManual()">Tambah ke keranjang</button>
+    <div id="mKasir">
+      <div id="kr1">
+        <div class="kartu">
+          <div class="besar">Pilih barang</div>
+          <label>Penjual</label>
+          <select id="krPenjual" onchange="krGantiPenjual()"></select>
+          <div id="krMenu" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
+          <label>Atau ketik barang di luar menu</label>
+          <input id="krNamaManual" autocomplete="off" maxlength="50" placeholder="Nama barang">
+          <input id="krHargaManual" inputmode="numeric" autocomplete="off" placeholder="Harga (Rp)" style="margin-top:6px">
+          <button class="abu" onclick="krTambahManual()">Tambah ke keranjang</button>
+        </div>
+        <div class="kartu">
+          <div class="besar">Keranjang</div>
+          <div id="krIsi">Keranjang kosong</div>
+          <div id="krTotal" class="besar" style="margin-top:8px"></div>
+          <button class="abu" onclick="krKosongkan()">Kosongkan keranjang</button>
+        </div>
+        <div class="kartu">
+          <label>Kartu santri</label>
+          <input id="krKartu" autocomplete="off" autocapitalize="characters" placeholder="Scan atau ketik kode kartu">
+          <div class="baris">
+            <button class="abu" onclick="bukaKamera('krKartu', krCekKartu)">📷 Scan dengan kamera</button>
+            <button onclick="krCekKartu()">Lanjut</button>
+          </div>
+        </div>
       </div>
-      <div class="kartu">
-        <div class="besar">Keranjang</div>
-        <div id="krIsi">Keranjang kosong</div>
-        <div id="krTotal" class="besar" style="margin-top:8px"></div>
-        <button class="abu" onclick="krKosongkan()">Kosongkan keranjang</button>
+      <div id="kr2" class="kartu hide">
+        <div class="besar" id="krNama"></div>
+        <div id="krRincian"></div>
+        <label>Masukkan PIN</label>
+        <input id="krPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
+        <div class="baris">
+          <button id="btnKrBayar" onclick="krBayar()">Bayar</button>
+          <button class="abu" onclick="krKembali()">Batal</button>
+        </div>
       </div>
-      <div class="kartu">
-        <label>Kartu santri</label>
-        <input id="krKartu" autocomplete="off" autocapitalize="characters" placeholder="Scan atau ketik kode kartu">
-        <button class="abu" onclick="bukaKamera('krKartu', krCekKartu)">📷 Scan dengan kamera</button>
-        <button onclick="krCekKartu()">Lanjut</button>
+      <div id="kr3" class="kartu hide">
+        <div class="besar" id="krHasil"></div>
+        <div id="krDetail"></div>
+        <button class="abu" style="width:auto;padding:6px 12px;font-size:13px;margin-top:8px" onclick="krPintasBatal()">Ada yang salah? Ajukan pembatalan</button>
+        <button onclick="krTransaksiBaru()">Transaksi baru</button>
       </div>
+      <div id="pesanKr" class="pesan"></div>
     </div>
-    <div id="kr2" class="kartu hide">
-      <div class="besar" id="krNama"></div>
-      <div id="krRincian"></div>
-      <label>Masukkan PIN</label>
-      <input id="krPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
-      <button id="btnKrBayar" onclick="krBayar()">Bayar</button>
-      <button class="abu" onclick="krKembali()">Batal</button>
-    </div>
-    <div id="kr3" class="kartu hide">
-      <div class="besar" id="krHasil"></div>
-      <div id="krDetail"></div>
-      <button class="abu" style="width:auto;padding:6px 12px;font-size:13px;margin-top:8px" onclick="krPintasBatal()">Ada yang salah? Ajukan pembatalan</button>
-      <button onclick="krTransaksiBaru()">Transaksi baru</button>
-    </div>
-    <div id="pesanKr" class="pesan"></div>
 
-    <div id="kartuTrx24" class="kartu">
+    <div id="mTrx24" class="kartu">
       <div class="besar">Transaksi 24 jam terakhir</div>
-      <button class="abu" onclick="muatTrx24('')">Muat transaksi</button>
+      <button class="abu" onclick="muatTrx24('')">Muat ulang</button>
       <div id="pesanTrx24" class="pesan"></div>
       <div id="daftarTrx24" style="margin-top:10px"></div>
     </div>
   </div>
 
-  <!-- PENJUAL (lihat saja, kelola menu sendiri) -->
+  <!-- PENJUAL -->
   <div id="penjual" class="hide">
-    <div class="kartu">
+    <div id="mMenuJualan" class="kartu">
       <div class="besar">Menu jualan saya</div>
-      <div id="daftarMenu" style="margin-bottom:8px">Memuat...</div>
-      <label id="emJudul">Tambah menu baru</label>
-      <input id="emNama" autocomplete="off" maxlength="50" placeholder="Nama menu">
-      <input id="emHarga" inputmode="numeric" autocomplete="off" placeholder="Harga (Rp), boleh dikosongkan" style="margin-top:6px">
-      <button id="btnMenu" onclick="simpanMenu()">Tambah menu</button>
-      <button id="btnBatalMenu" class="abu hide" onclick="batalEditMenu()">Batal ubah</button>
-      <div id="pesanMenu" class="pesan"></div>
+      <div class="dua">
+        <div>
+          <div id="daftarMenu" style="margin-bottom:8px">Memuat...</div>
+        </div>
+        <div>
+          <label id="emJudul">Tambah menu baru</label>
+          <input id="emNama" autocomplete="off" maxlength="50" placeholder="Nama menu">
+          <input id="emHarga" inputmode="numeric" autocomplete="off" placeholder="Harga (Rp), boleh dikosongkan" style="margin-top:6px">
+          <button id="btnMenu" onclick="simpanMenu()">Tambah menu</button>
+          <button id="btnBatalMenu" class="abu hide" onclick="batalEditMenu()">Batal ubah</button>
+          <div id="pesanMenu" class="pesan"></div>
+        </div>
+      </div>
     </div>
-    <div class="kartu">
-      <div class="besar">Penjualan saya</div>
-      <button class="abu" onclick="muatRiwayatPenjual()">Lihat riwayat penjualan</button>
-      <div id="riwayatPenjual" style="margin-top:10px;overflow-x:auto"></div>
-    </div>
-    <div class="kartu">
-      <div id="rkTeks">Memuat ringkasan...</div>
+    <div id="mPenjualan">
+      <div class="kartu">
+        <div id="rkTeks">Memuat ringkasan...</div>
+      </div>
+      <div class="kartu">
+        <div class="besar">Penjualan saya</div>
+        <button class="abu" onclick="muatRiwayatPenjual()">Lihat riwayat penjualan</button>
+        <div id="riwayatPenjual" style="margin-top:10px;overflow-x:auto"></div>
+      </div>
     </div>
   </div>
 
   <!-- SANTRI -->
   <div id="santri" class="hide">
-    <div class="kartu">
+    <div id="mSaldo" class="kartu">
       <div class="besar" id="sNama"></div>
       <div id="sKelas" style="color:#4a5a52"></div>
       <div style="margin-top:10px;color:#4a5a52">Saldo</div>
       <div class="besar" id="sSaldo" style="font-size:30px;color:#1b5e3f"></div>
     </div>
-    <div class="kartu">
+    <div id="mRincian" class="kartu">
       <div class="besar">Rincian transaksi</div>
-      <label>Dari tanggal</label>
-      <input id="sAwal" type="date">
-      <label>Sampai tanggal</label>
-      <input id="sAkhir" type="date">
-      <div style="display:flex;gap:6px">
-        <button class="abu" style="margin-top:8px" onclick="isiRentangSantri('hari_ini'); sMuatRiwayat()">Hari ini</button>
-        <button class="abu" style="margin-top:8px" onclick="isiRentangSantri('tujuh_hari'); sMuatRiwayat()">7 hari</button>
-        <button class="abu" style="margin-top:8px" onclick="isiRentangSantri('bulan_ini'); sMuatRiwayat()">Bulan ini</button>
-        <button class="abu" style="margin-top:8px" onclick="isiRentangSantri('semua'); sMuatRiwayat()">Semua</button>
+      <div class="dua kiri">
+        <div>
+          <label>Dari tanggal</label>
+          <input id="sAwal" type="date">
+          <label>Sampai tanggal</label>
+          <input id="sAkhir" type="date">
+          <div class="baris">
+            <button class="abu" onclick="isiRentangSantri('hari_ini'); sMuatRiwayat()">Hari ini</button>
+            <button class="abu" onclick="isiRentangSantri('tujuh_hari'); sMuatRiwayat()">7 hari</button>
+            <button class="abu" onclick="isiRentangSantri('bulan_ini'); sMuatRiwayat()">Bulan ini</button>
+            <button class="abu" onclick="isiRentangSantri('semua'); sMuatRiwayat()">Semua</button>
+          </div>
+          <button onclick="sMuatRiwayat()">Tampilkan</button>
+        </div>
+        <div>
+          <div id="pesanSantri" class="pesan"></div>
+          <div id="sRiwayat" style="margin-top:10px;overflow-x:auto"></div>
+        </div>
       </div>
-      <button onclick="sMuatRiwayat()">Tampilkan</button>
-      <div id="pesanSantri" class="pesan"></div>
-      <div id="sRiwayat" style="margin-top:10px;overflow-x:auto"></div>
     </div>
   </div>
-  
+
   <!-- BENDAHARA -->
   <div id="bendahara" class="hide">
-    <div id="b1" class="kartu">
-      <label>Kartu santri</label>
-      <input id="bId" autocomplete="off" autocapitalize="characters" placeholder="Scan atau ketik kode kartu">
-      <button class="abu" onclick="bukaKamera('bId', bCek)">📷 Scan dengan kamera</button>
-      <button onclick="bCek()">Cari</button>
+    <div id="mTopup">
+      <div id="b1" class="kartu">
+        <label>Kartu santri</label>
+        <input id="bId" autocomplete="off" autocapitalize="characters" placeholder="Scan atau ketik kode kartu">
+        <div class="baris">
+          <button class="abu" onclick="bukaKamera('bId', bCek)">📷 Scan dengan kamera</button>
+          <button onclick="bCek()">Cari</button>
+        </div>
+      </div>
+      <div id="b2" class="kartu hide">
+        <div class="besar" id="bNama"></div>
+        <div id="bSaldo"></div>
+        <label>Nominal top-up (Rp)</label>
+        <input id="bNominal" inputmode="numeric" autocomplete="off">
+        <label>Catatan (misal: tunai atau transfer BCA)</label>
+        <input id="bCatatan" autocomplete="off" maxlength="100">
+        <div class="baris">
+          <button id="btnTopup" onclick="bSimpan()">Simpan top-up</button>
+          <button class="abu" onclick="bendaharaReset()">Batal</button>
+        </div>
+      </div>
+      <div id="pesanBend" class="pesan"></div>
     </div>
-    <div id="b2" class="kartu hide">
-      <div class="besar" id="bNama"></div>
-      <div id="bSaldo"></div>
-      <label>Nominal top-up (Rp)</label>
-      <input id="bNominal" inputmode="numeric" autocomplete="off">
-      <label>Catatan (misal: tunai atau transfer BCA)</label>
-      <input id="bCatatan" autocomplete="off" maxlength="100">
-      <button id="btnTopup" onclick="bSimpan()">Simpan top-up</button>
-      <button class="abu" onclick="bendaharaReset()">Batal</button>
-    </div>
-    <div id="pesanBend" class="pesan"></div>
 
-    <div class="kartu">
+    <div id="mBatal" class="kartu">
       <div class="besar">Pengajuan pembatalan</div>
       <button class="abu" onclick="muatPembatalan()">Muat ulang</button>
       <div id="pesanBatal" class="pesan"></div>
       <div id="daftarBatal" style="margin-top:10px">Memuat...</div>
     </div>
-    
-    <div class="kartu">
+
+    <div id="mKelas" class="kartu">
       <div class="besar">Riwayat per kelas</div>
       <label>Kelas</label>
       <select id="rkKelas"></select>
-      <label>Dari tanggal</label>
-      <input id="rkAwal" type="date">
-      <label>Sampai tanggal</label>
-      <input id="rkAkhir" type="date">
-      <div style="display:flex;gap:6px">
-        <button class="abu" style="margin-top:8px" onclick="isiRentang('hari_ini')">Hari ini</button>
-        <button class="abu" style="margin-top:8px" onclick="isiRentang('tujuh_hari')">7 hari</button>
-        <button class="abu" style="margin-top:8px" onclick="isiRentang('bulan_ini')">Bulan ini</button>
-        <button class="abu" style="margin-top:8px" onclick="isiRentang('semua')">Semua</button>
+      <div class="dua">
+        <div>
+          <label>Dari tanggal</label>
+          <input id="rkAwal" type="date">
+        </div>
+        <div>
+          <label>Sampai tanggal</label>
+          <input id="rkAkhir" type="date">
+        </div>
+      </div>
+      <div class="baris">
+        <button class="abu" onclick="isiRentang('hari_ini')">Hari ini</button>
+        <button class="abu" onclick="isiRentang('tujuh_hari')">7 hari</button>
+        <button class="abu" onclick="isiRentang('bulan_ini')">Bulan ini</button>
+        <button class="abu" onclick="isiRentang('semua')">Semua</button>
       </div>
       <button onclick="tampilKelas()">Tampilkan</button>
       <div id="pesanKelas" class="pesan"></div>
@@ -225,17 +298,23 @@
       <div id="rincianKelas" style="margin-top:10px;overflow-x:auto"></div>
     </div>
 
-    <div class="kartu">
+    <div id="mCair" class="kartu">
       <div class="besar">Pencairan dana penjual</div>
-      <label>Pilih penjual</label>
-      <select id="pPenjual" onchange="pPilih()"></select>
-      <div id="pInfo" style="margin-top:8px"></div>
-      <label>Nominal yang dicairkan (Rp)</label>
-      <input id="pNominal" inputmode="numeric" autocomplete="off">
-      <label>Catatan (misal: transfer BRI atau tunai)</label>
-      <input id="pCatatan" autocomplete="off" maxlength="100">
-      <button id="btnCair" onclick="pCairkan()">Cairkan</button>
-      <div id="pesanCair" class="pesan"></div>
+      <div class="dua">
+        <div>
+          <label>Pilih penjual</label>
+          <select id="pPenjual" onchange="pPilih()"></select>
+          <div id="pInfo" style="margin-top:8px"></div>
+        </div>
+        <div>
+          <label>Nominal yang dicairkan (Rp)</label>
+          <input id="pNominal" inputmode="numeric" autocomplete="off">
+          <label>Catatan (misal: transfer BRI atau tunai)</label>
+          <input id="pCatatan" autocomplete="off" maxlength="100">
+          <button id="btnCair" onclick="pCairkan()">Cairkan</button>
+          <div id="pesanCair" class="pesan"></div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -250,23 +329,23 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxg60hlqOu_xPAydyV_AgHt
 let token = null, sesi = null, kartuAktif = null, pemindai = null;
 let daftarPenjual = [];
 let kelasTerpilih = '', awalTerpilih = '', akhirTerpilih = '';
-let menuLama = null; // nama menu yang sedang diubah (null = mode tambah)
+let menuLama = null;
 let krPenjual = [], krMenu = {}, krItems = [], krKartuAktif = null, krTimer = null, krIdTerakhir = '';
 
 // ----- Fungsi umum -----
 function $(id) { return document.getElementById(id); }
 function rupiah(n) { return 'Rp' + Number(n).toLocaleString('id-ID'); }
 function angka(teks) { return parseInt(String(teks).replace(/\D/g, ''), 10) || 0; }
-function lihat(id, ya) { $(id).classList.toggle('hide', !ya); }
-function sembunyi(id) { $(id).style.display = 'none'; }
+function lihat(id, ya) { const e = $(id); if (e) e.classList.toggle('hide', !ya); }
+function sembunyi(id) { const e = $(id); if (e) e.style.display = 'none'; }
 function tampil(id, teks, jenis) {
   const e = $(id);
+  if (!e) return;
   e.textContent = teks;
   e.className = 'pesan ' + jenis;
   e.style.display = 'block';
 }
 
-// Memanggil server (Apps Script)
 async function panggil(fn, ...args) {
   const res = await fetch(API_URL, {
     method: 'POST',
@@ -276,22 +355,25 @@ async function panggil(fn, ...args) {
   return await res.json();
 }
 
-function tabelDari(kepala, baris) {
+function tabelDari(kepala, baris, kolomKanan) {
+  const kanan = kolomKanan || [];
   const tabel = document.createElement('table');
   tabel.style.cssText = 'width:100%;border-collapse:collapse;font-size:13px';
   const k = tabel.insertRow();
-  kepala.forEach(function (t) {
+  kepala.forEach(function (t, i) {
     const th = document.createElement('th');
     th.textContent = t;
     th.style.cssText = 'text-align:left;border-bottom:2px solid #b8c5bd;padding:4px';
+    if (kanan.indexOf(i) >= 0) th.classList.add('rata-kanan');
     k.appendChild(th);
   });
   baris.forEach(function (isi) {
     const b = tabel.insertRow();
-    isi.forEach(function (t) {
+    isi.forEach(function (t, i) {
       const td = b.insertCell();
       td.textContent = t;
       td.style.cssText = 'border-bottom:1px solid #e2e8e4;padding:4px';
+      if (kanan.indexOf(i) >= 0) td.classList.add('rata-kanan');
     });
   });
   return tabel;
@@ -312,6 +394,7 @@ function keluarLokal(pesan) {
   tutupKamera();
   clearTimeout(krTimer);
   krItems = []; krKartuAktif = null; krIdTerakhir = '';
+  daftarMenuAktif = []; menuSudah = {};
   $('daftarTrx24').innerHTML = ''; $('daftarBatal').innerHTML = '';
   lihat('keranjang', false); lihat('penjual', false); lihat('bendahara', false); lihat('santri', false);
   lihat('menu', false); document.body.classList.remove('ada-menu');
@@ -370,7 +453,7 @@ async function masukKlik() {
 }
 
 function tampilkanHalaman() {
-  if (sesi.peran !== 'kasir' && sesi.peran !== 'bendahara' && sesi.peran !== 'penjual' && sesi.peran !== 'santri') {
+  if (['kasir', 'bendahara', 'penjual', 'santri'].indexOf(sesi.peran) === -1) {
     const p = sesi.peran, t = token;
     keluarLokal('Peran ' + p + ' belum memiliki halaman');
     panggil('keluar', t).catch(function () {});
@@ -384,14 +467,21 @@ function tampilkanHalaman() {
   lihat('bendahara', sesi.peran === 'bendahara');
   lihat('santri', sesi.peran === 'santri');
   sembunyi('pesanBend'); sembunyi('pesanCair'); sembunyi('pesanSantri');
-  if (sesi.peran === 'kasir') {
-    krTransaksiBaru();
-  } else if (sesi.peran === 'santri') {
-    isiRentangSantri('bulan_ini');
-  } else if (sesi.peran === 'bendahara') {
-    bendaharaReset();
-  }
+  if (sesi.peran === 'kasir') krTransaksiBaru();
+  else if (sesi.peran === 'santri') isiRentangSantri('bulan_ini');
+  else if (sesi.peran === 'bendahara') bendaharaReset();
   siapkanMenu();
+}
+
+function gantiJenisLogin() {
+  const santri = $('jenisLogin').value === 'santri';
+  $('lblUser').textContent = santri ? 'NISN' : 'Username';
+  $('lblPass').textContent = santri ? 'PIN transaksi' : 'Password';
+  $('user').inputMode = santri ? 'numeric' : 'text';
+  $('pass').inputMode = santri ? 'numeric' : 'text';
+  $('user').value = '';
+  $('pass').value = '';
+  sembunyi('pesanLogin');
 }
 
 // ----- Kamera (scan langsung) -----
@@ -437,7 +527,7 @@ async function tutupKamera() {
   lihat('kamera', false);
 }
 
-// ----- Kasir bersama: keranjang beberapa penjual -----
+// ----- Kasir -----
 function krNamaPenjual(id) {
   const p = krPenjual.filter(function (x) { return x.id === id; })[0];
   return p ? p.nama : id;
@@ -483,7 +573,6 @@ function krGantiPenjual() {
       if (x.harga > 0) {
         krTambah(id, x.nama, x.harga);
       } else {
-        // menu tanpa harga: nama diisi otomatis, kasir tinggal ketik harga
         $('krNamaManual').value = x.nama;
         $('krHargaManual').value = '';
         $('krHargaManual').focus();
@@ -638,6 +727,80 @@ function krTransaksiBaru() {
   sembunyi('pesanKr');
 }
 
+function krPintasBatal() {
+  const id = krIdTerakhir;
+  krTransaksiBaru();
+  const i = daftarMenuAktif.findIndex(function (m) { return m.kunci === 'trx24'; });
+  if (i >= 0) bukaMenu(i, id);
+}
+
+// ----- Kasir: transaksi 24 jam dan pengajuan pembatalan -----
+async function muatTrx24(sorot) {
+  const kotak = $('daftarTrx24');
+  kotak.textContent = 'Memuat...';
+  try {
+    const r = await panggil('apiTransaksi24Jam', token);
+    if (sesiHabis(r)) return;
+    if (!r.ok) { kotak.textContent = ''; tampil('pesanTrx24', r.pesan, 'err'); return; }
+    kotak.innerHTML = '';
+    if (r.daftar.length === 0) { kotak.textContent = 'Tidak ada transaksi dalam 24 jam terakhir.'; return; }
+    r.daftar.forEach(function (x) {
+      const baris = document.createElement('div');
+      baris.style.cssText = 'border-bottom:1px solid #e2e8e4;padding:8px 0';
+      if (sorot && x.id_transaksi === sorot) baris.style.background = '#fff6d6';
+      const teks = document.createElement('div');
+      teks.style.cssText = 'font-size:14px';
+      teks.textContent = x.waktu + ' | ' + x.santri + ' | ' + x.penjual + ': ' + x.barang +
+        ' | ' + rupiah(x.nominal);
+      baris.appendChild(teks);
+      if (x.status === 'dibatalkan') {
+        const s = document.createElement('div');
+        s.style.cssText = 'font-size:13px;color:#8b1a10';
+        s.textContent = 'Sudah dibatalkan';
+        baris.appendChild(s);
+      } else if (x.status === 'menunggu') {
+        const s = document.createElement('div');
+        s.style.cssText = 'font-size:13px;color:#7a5a00';
+        s.textContent = 'Menunggu persetujuan bendahara';
+        baris.appendChild(s);
+      } else {
+        if (x.status === 'ditolak') {
+          const s = document.createElement('div');
+          s.style.cssText = 'font-size:13px;color:#8b1a10';
+          s.textContent = 'Pengajuan ditolak' + (x.catatan ? ': ' + x.catatan : '');
+          baris.appendChild(s);
+        }
+        const tb = document.createElement('button');
+        tb.textContent = 'Ajukan pembatalan';
+        tb.className = 'abu';
+        tb.style.cssText = 'width:auto;margin:6px 0 0;padding:6px 10px;font-size:13px';
+        tb.onclick = function () { ajukanBatal(x); };
+        baris.appendChild(tb);
+      }
+      kotak.appendChild(baris);
+    });
+  } catch (e) {
+    kotak.textContent = '';
+    tampil('pesanTrx24', 'Koneksi bermasalah, coba lagi', 'err');
+  }
+}
+
+async function ajukanBatal(x) {
+  const alasan = prompt('Alasan membatalkan ' + x.penjual + ' ' + rupiah(x.nominal) +
+    ' (' + x.santri + '). Sebutkan juga nama kasir:');
+  if (alasan === null) return;
+  if (alasan.trim().length < 3) { tampil('pesanTrx24', 'Alasan wajib diisi', 'err'); return; }
+  try {
+    const r = await panggil('apiAjukanBatal', token, x.id_transaksi, x.id_penjual, alasan.trim());
+    if (sesiHabis(r)) return;
+    tampil('pesanTrx24', r.ok ? '✔ Pengajuan terkirim, menunggu persetujuan bendahara' : r.pesan,
+      r.ok ? 'ok' : 'err');
+    if (r.ok) muatTrx24('');
+  } catch (e) {
+    tampil('pesanTrx24', 'Koneksi bermasalah. Muat ulang daftar sebelum mengulang.', 'err');
+  }
+}
+
 // ----- Penjual: ringkasan, riwayat, dan menu sendiri -----
 async function muatRingkasPenjual() {
   try {
@@ -664,7 +827,7 @@ async function muatRiwayatPenjual() {
       r.transaksi.map(function (x) {
         const label = x.jenis === 'pencairan' ? 'pencairan diterima' : (x.jenis === 'batal_bayar' ? 'pembatalan' : 'penjualan');
         return [x.waktu, label, x.santri, x.barang, (x.jenis === 'batal_bayar' ? '-' : '') + rupiah(x.nominal)];
-      })));
+      }), [4]));
   } catch (e) {
     kotak.textContent = 'Koneksi bermasalah, coba lagi';
   }
@@ -682,7 +845,7 @@ function tampilMenu(daftar) {
   const kotak = $('daftarMenu');
   kotak.innerHTML = '';
   if (!daftar || daftar.length === 0) {
-    kotak.textContent = 'Belum ada menu. Tambahkan di bawah.';
+    kotak.textContent = 'Belum ada menu. Tambahkan di samping atau di bawah.';
     return;
   }
   daftar.forEach(function (x) {
@@ -774,7 +937,6 @@ function bendaharaReset() {
   kartuAktif = null;
   $('bId').value = ''; $('bNominal').value = ''; $('bCatatan').value = '';
   lihat('b1', true); lihat('b2', false);
-  $('bId').focus();
 }
 
 async function bCek() {
@@ -820,351 +982,7 @@ async function bSimpan() {
   }
 }
 
-// ----- Bendahara: pencairan dana penjual -----
-async function muatPenjual() {
-  try {
-    const r = await panggil('apiRingkasanPenjual', token);
-    if (sesiHabis(r)) return;
-    if (!r.ok) { tampil('pesanCair', r.pesan, 'err'); return; }
-    daftarPenjual = r.daftar;
-    const pilih = $('pPenjual');
-    const terpilih = pilih.value;
-    pilih.innerHTML = '';
-    daftarPenjual.forEach(function (p) {
-      const o = document.createElement('option');
-      o.value = p.id_penjual;
-      o.textContent = p.nama + ' (' + p.id_penjual + ')';
-      pilih.appendChild(o);
-    });
-    if (terpilih) pilih.value = terpilih;
-    pPilih();
-  } catch (e) {
-    tampil('pesanCair', 'Gagal memuat data penjual', 'err');
-  }
-}
-
-function pPilih() {
-  const p = daftarPenjual.filter(function (x) { return x.id_penjual === $('pPenjual').value; })[0];
-  if (!p) { $('pInfo').textContent = ''; return; }
-  $('pInfo').textContent = 'Total penjualan ' + rupiah(p.penjualan) +
-    ' | Sudah dicairkan ' + rupiah(p.pencairan) +
-    ' | Belum dicairkan ' + rupiah(p.belum_cair);
-  $('pNominal').value = p.belum_cair > 0 ? p.belum_cair : '';
-}
-
-async function pCairkan() {
-  const id = $('pPenjual').value;
-  const nominal = angka($('pNominal').value);
-  if (!id || nominal <= 0) { tampil('pesanCair', 'Pilih penjual dan isi nominal', 'err'); return; }
-  $('btnCair').disabled = true;
-  try {
-    const r = await panggil('apiPencairan', token, id, nominal, $('pCatatan').value);
-    if (sesiHabis(r)) return;
-    if (r.ok) {
-      $('pCatatan').value = '';
-      await muatPenjual();
-      tampil('pesanCair', '✔ Pencairan ' + rupiah(r.nominal) + ' untuk ' + r.nama +
-        ' tercatat. Sisa belum dicairkan ' + rupiah(r.sisa_belum_cair), 'ok');
-    } else {
-      tampil('pesanCair', r.pesan, 'err');
-    }
-  } catch (e) {
-    tampil('pesanCair', 'Koneksi bermasalah. Cek dulu riwayat transaksi sebelum mengulang.', 'err');
-  } finally {
-    $('btnCair').disabled = false;
-  }
-}
-
-// ----- Pilihan tanggal untuk riwayat kelas -----
-function fmtTgl(d) {
-  const p = function (n) { return String(n).padStart(2, '0'); };
-  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
-}
-
-function isiRentang(jenis) {
-  const sekarang = new Date();
-  let awal = '', akhir = '';
-  if (jenis === 'hari_ini') {
-    awal = akhir = fmtTgl(sekarang);
-  } else if (jenis === 'tujuh_hari') {
-    awal = fmtTgl(new Date(sekarang.getFullYear(), sekarang.getMonth(), sekarang.getDate() - 6));
-    akhir = fmtTgl(sekarang);
-  } else if (jenis === 'bulan_ini') {
-    awal = fmtTgl(new Date(sekarang.getFullYear(), sekarang.getMonth(), 1));
-    akhir = fmtTgl(sekarang);
-  }
-  $('rkAwal').value = awal;
-  $('rkAkhir').value = akhir;
-}
-  
-// ----- Bendahara: riwayat per kelas -----
-async function muatKelas() {
-  try {
-    const r = await panggil('apiDaftarKelas', token);
-    if (sesiHabis(r)) return;
-    const pilih = $('rkKelas');
-    pilih.innerHTML = '';
-    if (!r.ok || r.daftar.length === 0) {
-      const o = document.createElement('option');
-      o.value = '';
-      o.textContent = '(belum ada data kelas)';
-      pilih.appendChild(o);
-      return;
-    }
-    r.daftar.forEach(function (k) {
-      const o = document.createElement('option');
-      o.value = k;
-      o.textContent = 'Kelas ' + k;
-      pilih.appendChild(o);
-    });
-  } catch (e) {}
-}
-
-async function tampilKelas() {
-  const kelas = $('rkKelas').value;
-  const awal = $('rkAwal').value;
-  const akhir = $('rkAkhir').value;
-  if (!kelas) { tampil('pesanKelas', 'Pilih kelas dulu', 'err'); return; }
-  if (awal && akhir && awal > akhir) {
-    tampil('pesanKelas', 'Tanggal awal tidak boleh setelah tanggal akhir', 'err');
-    return;
-  }
-  sembunyi('pesanKelas');
-  $('rincianKelas').innerHTML = '';
-  const kotak = $('ringkasKelas');
-  kotak.textContent = 'Memuat ringkasan...';
-  try {
-    const r = await panggil('apiRingkasanKelas', token, kelas, awal, akhir);
-    if (sesiHabis(r)) return;
-    if (!r.ok) { kotak.textContent = ''; tampil('pesanKelas', r.pesan, 'err'); return; }
-    kelasTerpilih = kelas;
-    awalTerpilih = awal;
-    akhirTerpilih = akhir;
-    if (r.daftar.length === 0) { kotak.textContent = 'Tidak ada santri di kelas ini.'; return; }
-    kotak.innerHTML = '';
-    let tTopup = 0, tBelanja = 0, tSaldo = 0, tJumlah = 0;
-    const tabel = document.createElement('table');
-    tabel.style.cssText = 'width:100%;border-collapse:collapse;font-size:13px';
-    const kepala = tabel.insertRow();
-    ['Nama', 'Top-up', 'Belanja', 'Saldo', 'Trx', ''].forEach(function (t) {
-      const th = document.createElement('th');
-      th.textContent = t;
-      th.style.cssText = 'text-align:left;border-bottom:2px solid #b8c5bd;padding:4px';
-      kepala.appendChild(th);
-    });
-    r.daftar.forEach(function (s) {
-      tTopup += s.topup; tBelanja += s.belanja; tSaldo += s.saldo; tJumlah += s.jumlah;
-      const b = tabel.insertRow();
-      [s.nama, rupiah(s.topup), rupiah(s.belanja), rupiah(s.saldo), String(s.jumlah)].forEach(function (t) {
-        const td = b.insertCell();
-        td.textContent = t;
-        td.style.cssText = 'border-bottom:1px solid #e2e8e4;padding:4px';
-      });
-      const tdAksi = b.insertCell();
-      tdAksi.style.cssText = 'border-bottom:1px solid #e2e8e4;padding:4px';
-      const tombol = document.createElement('button');
-      tombol.textContent = 'Rincian';
-      tombol.style.cssText = 'width:auto;margin:0;padding:6px 10px;font-size:13px';
-      tombol.onclick = function () { bukaRincian(s.id_kartu, s.nama); };
-      tdAksi.appendChild(tombol);
-    });
-    const total = tabel.insertRow();
-    ['Total kelas', rupiah(tTopup), rupiah(tBelanja), rupiah(tSaldo), String(tJumlah), ''].forEach(function (t) {
-      const td = total.insertCell();
-      td.textContent = t;
-      td.style.cssText = 'font-weight:bold;padding:4px';
-    });
-    kotak.appendChild(tabel);
-    const semua = document.createElement('button');
-    semua.className = 'abu';
-    semua.textContent = 'Rincian seluruh kelas';
-    semua.onclick = function () { bukaRincian('', ''); };
-    kotak.appendChild(semua);
-  } catch (e) {
-    kotak.textContent = '';
-    tampil('pesanKelas', 'Koneksi bermasalah, coba lagi', 'err');
-  }
-}
-
-async function bukaRincian(idKartu, nama) {
-  const kotak = $('rincianKelas');
-  kotak.textContent = 'Memuat rincian...';
-  try {
-    const r = await panggil('apiRincianKelas', token, kelasTerpilih, awalTerpilih, akhirTerpilih, idKartu);
-    if (sesiHabis(r)) return;
-    if (!r.ok) { kotak.textContent = r.pesan; return; }
-    kotak.innerHTML = '';
-    const judul = document.createElement('div');
-    judul.style.cssText = 'font-weight:bold;margin-bottom:6px';
-    judul.textContent = (nama ? 'Rincian ' + nama : 'Rincian seluruh kelas ' + kelasTerpilih) +
-      (r.terpotong ? ' (300 transaksi terbaru)' : '');
-    kotak.appendChild(judul);
-    if (r.daftar.length === 0) {
-      kotak.appendChild(document.createTextNode('Tidak ada transaksi pada periode ini.'));
-      return;
-    }
-    kotak.appendChild(tabelDari(['Waktu', 'Santri', 'Jenis', 'Penjual', 'Nominal', 'Saldo'],
-      r.daftar.map(function (x) {
-        const tanda = (x.jenis === 'topup' || x.jenis === 'batal_bayar') ? '+' : '-';
-        return [x.waktu, x.nama, x.jenis + (x.catatan ? ' (' + x.catatan + ')' : ''),
-                x.penjual, tanda + rupiah(x.nominal), rupiah(x.saldo_sesudah)];
-      })));
-    kotak.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  } catch (e) {
-    kotak.textContent = 'Koneksi bermasalah, coba lagi';
-  }
-}
-
-// ----- Pilihan jenis login -----
-function gantiJenisLogin() {
-  const santri = $('jenisLogin').value === 'santri';
-  $('lblUser').textContent = santri ? 'NISN' : 'Username';
-  $('lblPass').textContent = santri ? 'PIN transaksi' : 'Password';
-  $('user').autocapitalize = 'none';
-  $('user').inputMode = santri ? 'numeric' : 'text';
-  $('pass').inputMode = santri ? 'numeric' : 'text';
-  $('user').value = '';
-  $('pass').value = '';
-  sembunyi('pesanLogin');
-}
-
-// ----- Santri: saldo dan rincian transaksi -----
-function isiRentangSantri(jenis) {
-  const sekarang = new Date();
-  let awal = '', akhir = '';
-  if (jenis === 'hari_ini') {
-    awal = akhir = fmtTgl(sekarang);
-  } else if (jenis === 'tujuh_hari') {
-    awal = fmtTgl(new Date(sekarang.getFullYear(), sekarang.getMonth(), sekarang.getDate() - 6));
-    akhir = fmtTgl(sekarang);
-  } else if (jenis === 'bulan_ini') {
-    awal = fmtTgl(new Date(sekarang.getFullYear(), sekarang.getMonth(), 1));
-    akhir = fmtTgl(sekarang);
-  }
-  $('sAwal').value = awal;
-  $('sAkhir').value = akhir;
-}
-
-async function sMuat() {
-  try {
-    const r = await panggil('apiSantriSaya', token);
-    if (sesiHabis(r)) return;
-    if (!r.ok) { tampil('pesanSantri', r.pesan, 'err'); return; }
-    $('sNama').textContent = r.nama;
-    $('sKelas').textContent = 'Kelas ' + r.kelas + (r.nisn ? ' | NISN ' + r.nisn : '');
-    $('sSaldo').textContent = rupiah(r.saldo);
-  } catch (e) {
-    tampil('pesanSantri', 'Koneksi bermasalah, coba lagi', 'err');
-  }
-}
-
-async function sMuatRiwayat() {
-  const awal = $('sAwal').value;
-  const akhir = $('sAkhir').value;
-  if (awal && akhir && awal > akhir) {
-    tampil('pesanSantri', 'Tanggal awal tidak boleh setelah tanggal akhir', 'err');
-    return;
-  }
-  sembunyi('pesanSantri');
-  const kotak = $('sRiwayat');
-  kotak.textContent = 'Memuat rincian...';
-  try {
-    const r = await panggil('apiRiwayatSantri', token, awal, akhir);
-    if (sesiHabis(r)) return;
-    if (!r.ok) { kotak.textContent = ''; tampil('pesanSantri', r.pesan, 'err'); return; }
-    if (r.transaksi.length === 0) { kotak.textContent = 'Tidak ada transaksi pada periode ini.'; return; }
-    kotak.innerHTML = '';
-    kotak.appendChild(tabelDari(['Waktu', 'Keterangan', 'Nominal', 'Saldo'],
-      r.transaksi.map(function (x) {
-        return [x.waktu, x.keterangan, (x.masuk ? '+' : '-') + rupiah(x.nominal), rupiah(x.saldo_sesudah)];
-      })));
-    if (r.terpotong) {
-      const n = document.createElement('div');
-      n.style.cssText = 'font-size:13px;color:#4a5a52;margin-top:6px';
-      n.textContent = 'Hanya 300 transaksi terbaru yang ditampilkan. Persempit rentang tanggal untuk melihat yang lebih lama.';
-      kotak.appendChild(n);
-    }
-  } catch (e) {
-    kotak.textContent = '';
-    tampil('pesanSantri', 'Koneksi bermasalah, coba lagi', 'err');
-  }
-}
-
-// ----- Kasir: transaksi 24 jam dan pengajuan pembatalan -----
-function krPintasBatal() {
-  const id = krIdTerakhir;
-  krTransaksiBaru();
-  const i = daftarMenuAktif.findIndex(function (m) { return m.kunci === 'trx24'; });
-  if (i >= 0) bukaMenu(i, id);
-}
-
-async function muatTrx24(sorot) {
-  const kotak = $('daftarTrx24');
-  kotak.textContent = 'Memuat...';
-  try {
-    const r = await panggil('apiTransaksi24Jam', token);
-    if (sesiHabis(r)) return;
-    if (!r.ok) { kotak.textContent = ''; tampil('pesanTrx24', r.pesan, 'err'); return; }
-    kotak.innerHTML = '';
-    if (r.daftar.length === 0) { kotak.textContent = 'Tidak ada transaksi dalam 24 jam terakhir.'; return; }
-    r.daftar.forEach(function (x) {
-      const baris = document.createElement('div');
-      baris.style.cssText = 'border-bottom:1px solid #e2e8e4;padding:8px 0';
-      if (sorot && x.id_transaksi === sorot) baris.style.background = '#fff6d6';
-      const teks = document.createElement('div');
-      teks.style.cssText = 'font-size:14px';
-      teks.textContent = x.waktu + ' | ' + x.santri + ' | ' + x.penjual + ': ' + x.barang +
-        ' | ' + rupiah(x.nominal);
-      baris.appendChild(teks);
-      if (x.status === 'dibatalkan') {
-        const s = document.createElement('div');
-        s.style.cssText = 'font-size:13px;color:#8b1a10';
-        s.textContent = 'Sudah dibatalkan';
-        baris.appendChild(s);
-      } else if (x.status === 'menunggu') {
-        const s = document.createElement('div');
-        s.style.cssText = 'font-size:13px;color:#7a5a00';
-        s.textContent = 'Menunggu persetujuan bendahara';
-        baris.appendChild(s);
-      } else {
-        if (x.status === 'ditolak') {
-          const s = document.createElement('div');
-          s.style.cssText = 'font-size:13px;color:#8b1a10';
-          s.textContent = 'Pengajuan ditolak' + (x.catatan ? ': ' + x.catatan : '');
-          baris.appendChild(s);
-        }
-        const tb = document.createElement('button');
-        tb.textContent = 'Ajukan pembatalan';
-        tb.className = 'abu';
-        tb.style.cssText = 'width:auto;margin:6px 0 0;padding:6px 10px;font-size:13px';
-        tb.onclick = function () { ajukanBatal(x); };
-        baris.appendChild(tb);
-      }
-      kotak.appendChild(baris);
-    });
-  } catch (e) {
-    kotak.textContent = '';
-    tampil('pesanTrx24', 'Koneksi bermasalah, coba lagi', 'err');
-  }
-}
-
-async function ajukanBatal(x) {
-  const alasan = prompt('Alasan membatalkan ' + x.penjual + ' ' + rupiah(x.nominal) +
-    ' (' + x.santri + '). Sebutkan juga nama kasir:');
-  if (alasan === null) return;
-  if (alasan.trim().length < 3) { tampil('pesanTrx24', 'Alasan wajib diisi', 'err'); return; }
-  try {
-    const r = await panggil('apiAjukanBatal', token, x.id_transaksi, x.id_penjual, alasan.trim());
-    if (sesiHabis(r)) return;
-    tampil('pesanTrx24', r.ok ? '✔ Pengajuan terkirim, menunggu persetujuan bendahara' : r.pesan,
-      r.ok ? 'ok' : 'err');
-    if (r.ok) muatTrx24('');
-  } catch (e) {
-    tampil('pesanTrx24', 'Koneksi bermasalah. Muat ulang daftar sebelum mengulang.', 'err');
-  }
-}
-
-// ----- Bendahara: pengajuan pembatalan -----
+// ----- Bendahara: pembatalan -----
 async function muatPembatalan() {
   const kotak = $('daftarBatal');
   try {
@@ -1223,7 +1041,261 @@ async function prosesPembatalan(x, aksi) {
   }
 }
 
-// ----- Menu per peran -----
+// ----- Bendahara: pencairan dana penjual -----
+async function muatPenjual() {
+  try {
+    const r = await panggil('apiRingkasanPenjual', token);
+    if (sesiHabis(r)) return;
+    if (!r.ok) { tampil('pesanCair', r.pesan, 'err'); return; }
+    daftarPenjual = r.daftar;
+    const pilih = $('pPenjual');
+    const terpilih = pilih.value;
+    pilih.innerHTML = '';
+    daftarPenjual.forEach(function (p) {
+      const o = document.createElement('option');
+      o.value = p.id_penjual;
+      o.textContent = p.nama + ' (' + p.id_penjual + ')';
+      pilih.appendChild(o);
+    });
+    if (terpilih) pilih.value = terpilih;
+    pPilih();
+  } catch (e) {
+    tampil('pesanCair', 'Gagal memuat data penjual', 'err');
+  }
+}
+
+function pPilih() {
+  const p = daftarPenjual.filter(function (x) { return x.id_penjual === $('pPenjual').value; })[0];
+  if (!p) { $('pInfo').textContent = ''; return; }
+  $('pInfo').textContent = 'Total penjualan ' + rupiah(p.penjualan) +
+    ' | Sudah dicairkan ' + rupiah(p.pencairan) +
+    ' | Belum dicairkan ' + rupiah(p.belum_cair);
+  $('pNominal').value = p.belum_cair > 0 ? p.belum_cair : '';
+}
+
+async function pCairkan() {
+  const id = $('pPenjual').value;
+  const nominal = angka($('pNominal').value);
+  if (!id || nominal <= 0) { tampil('pesanCair', 'Pilih penjual dan isi nominal', 'err'); return; }
+  $('btnCair').disabled = true;
+  try {
+    const r = await panggil('apiPencairan', token, id, nominal, $('pCatatan').value);
+    if (sesiHabis(r)) return;
+    if (r.ok) {
+      $('pCatatan').value = '';
+      await muatPenjual();
+      tampil('pesanCair', '✔ Pencairan ' + rupiah(r.nominal) + ' untuk ' + r.nama +
+        ' tercatat. Sisa belum dicairkan ' + rupiah(r.sisa_belum_cair), 'ok');
+    } else {
+      tampil('pesanCair', r.pesan, 'err');
+    }
+  } catch (e) {
+    tampil('pesanCair', 'Koneksi bermasalah. Cek dulu riwayat transaksi sebelum mengulang.', 'err');
+  } finally {
+    $('btnCair').disabled = false;
+  }
+}
+
+// ----- Bendahara: riwayat per kelas -----
+function fmtTgl(d) {
+  const p = function (n) { return String(n).padStart(2, '0'); };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+function rentangDari(jenis) {
+  const s = new Date();
+  let awal = '', akhir = '';
+  if (jenis === 'hari_ini') {
+    awal = akhir = fmtTgl(s);
+  } else if (jenis === 'tujuh_hari') {
+    awal = fmtTgl(new Date(s.getFullYear(), s.getMonth(), s.getDate() - 6));
+    akhir = fmtTgl(s);
+  } else if (jenis === 'bulan_ini') {
+    awal = fmtTgl(new Date(s.getFullYear(), s.getMonth(), 1));
+    akhir = fmtTgl(s);
+  }
+  return { awal: awal, akhir: akhir };
+}
+
+function isiRentang(jenis) {
+  const r = rentangDari(jenis);
+  $('rkAwal').value = r.awal;
+  $('rkAkhir').value = r.akhir;
+}
+
+function isiRentangSantri(jenis) {
+  const r = rentangDari(jenis);
+  $('sAwal').value = r.awal;
+  $('sAkhir').value = r.akhir;
+}
+
+async function muatKelas() {
+  try {
+    const r = await panggil('apiDaftarKelas', token);
+    if (sesiHabis(r)) return;
+    const pilih = $('rkKelas');
+    pilih.innerHTML = '';
+    if (!r.ok || r.daftar.length === 0) {
+      const o = document.createElement('option');
+      o.value = '';
+      o.textContent = '(belum ada data kelas)';
+      pilih.appendChild(o);
+      return;
+    }
+    r.daftar.forEach(function (k) {
+      const o = document.createElement('option');
+      o.value = k;
+      o.textContent = 'Kelas ' + k;
+      pilih.appendChild(o);
+    });
+  } catch (e) {}
+}
+
+async function tampilKelas() {
+  const kelas = $('rkKelas').value;
+  const awal = $('rkAwal').value;
+  const akhir = $('rkAkhir').value;
+  if (!kelas) { tampil('pesanKelas', 'Pilih kelas dulu', 'err'); return; }
+  if (awal && akhir && awal > akhir) {
+    tampil('pesanKelas', 'Tanggal awal tidak boleh setelah tanggal akhir', 'err');
+    return;
+  }
+  sembunyi('pesanKelas');
+  $('rincianKelas').innerHTML = '';
+  const kotak = $('ringkasKelas');
+  kotak.textContent = 'Memuat ringkasan...';
+  try {
+    const r = await panggil('apiRingkasanKelas', token, kelas, awal, akhir);
+    if (sesiHabis(r)) return;
+    if (!r.ok) { kotak.textContent = ''; tampil('pesanKelas', r.pesan, 'err'); return; }
+    kelasTerpilih = kelas;
+    awalTerpilih = awal;
+    akhirTerpilih = akhir;
+    if (r.daftar.length === 0) { kotak.textContent = 'Tidak ada santri di kelas ini.'; return; }
+    kotak.innerHTML = '';
+    let tTopup = 0, tBelanja = 0, tSaldo = 0, tJumlah = 0;
+    const tabel = document.createElement('table');
+    tabel.style.cssText = 'width:100%;border-collapse:collapse;font-size:13px';
+    const kepala = tabel.insertRow();
+    ['Nama', 'Top-up', 'Belanja', 'Saldo', 'Trx', ''].forEach(function (t, i) {
+      const th = document.createElement('th');
+      th.textContent = t;
+      th.style.cssText = 'text-align:left;border-bottom:2px solid #b8c5bd;padding:4px';
+      if (i >= 1 && i <= 4) th.classList.add('rata-kanan');
+      kepala.appendChild(th);
+    });
+    r.daftar.forEach(function (s) {
+      tTopup += s.topup; tBelanja += s.belanja; tSaldo += s.saldo; tJumlah += s.jumlah;
+      const b = tabel.insertRow();
+      [s.nama, rupiah(s.topup), rupiah(s.belanja), rupiah(s.saldo), String(s.jumlah)].forEach(function (t, i) {
+        const td = b.insertCell();
+        td.textContent = t;
+        td.style.cssText = 'border-bottom:1px solid #e2e8e4;padding:4px';
+        if (i >= 1) td.classList.add('rata-kanan');
+      });
+      const tdAksi = b.insertCell();
+      tdAksi.style.cssText = 'border-bottom:1px solid #e2e8e4;padding:4px';
+      const tombol = document.createElement('button');
+      tombol.textContent = 'Rincian';
+      tombol.style.cssText = 'width:auto;margin:0;padding:6px 10px;font-size:13px';
+      tombol.onclick = function () { bukaRincian(s.id_kartu, s.nama); };
+      tdAksi.appendChild(tombol);
+    });
+    const total = tabel.insertRow();
+    ['Total kelas', rupiah(tTopup), rupiah(tBelanja), rupiah(tSaldo), String(tJumlah), ''].forEach(function (t, i) {
+      const td = total.insertCell();
+      td.textContent = t;
+      td.style.cssText = 'font-weight:bold;padding:4px';
+      if (i >= 1 && i <= 4) td.classList.add('rata-kanan');
+    });
+    kotak.appendChild(tabel);
+    const semua = document.createElement('button');
+    semua.className = 'abu';
+    semua.textContent = 'Rincian seluruh kelas';
+    semua.onclick = function () { bukaRincian('', ''); };
+    kotak.appendChild(semua);
+  } catch (e) {
+    kotak.textContent = '';
+    tampil('pesanKelas', 'Koneksi bermasalah, coba lagi', 'err');
+  }
+}
+
+async function bukaRincian(idKartu, nama) {
+  const kotak = $('rincianKelas');
+  kotak.textContent = 'Memuat rincian...';
+  try {
+    const r = await panggil('apiRincianKelas', token, kelasTerpilih, awalTerpilih, akhirTerpilih, idKartu);
+    if (sesiHabis(r)) return;
+    if (!r.ok) { kotak.textContent = r.pesan; return; }
+    kotak.innerHTML = '';
+    const judul = document.createElement('div');
+    judul.style.cssText = 'font-weight:bold;margin-bottom:6px';
+    judul.textContent = (nama ? 'Rincian ' + nama : 'Rincian seluruh kelas ' + kelasTerpilih) +
+      (r.terpotong ? ' (300 transaksi terbaru)' : '');
+    kotak.appendChild(judul);
+    if (r.daftar.length === 0) {
+      kotak.appendChild(document.createTextNode('Tidak ada transaksi pada periode ini.'));
+      return;
+    }
+    kotak.appendChild(tabelDari(['Waktu', 'Santri', 'Jenis', 'Penjual', 'Nominal', 'Saldo'],
+      r.daftar.map(function (x) {
+        const tanda = (x.jenis === 'topup' || x.jenis === 'batal_bayar') ? '+' : '-';
+        return [x.waktu, x.nama, x.jenis + (x.catatan ? ' (' + x.catatan + ')' : ''),
+                x.penjual, tanda + rupiah(x.nominal), rupiah(x.saldo_sesudah)];
+      }), [4, 5]));
+    kotak.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) {
+    kotak.textContent = 'Koneksi bermasalah, coba lagi';
+  }
+}
+
+// ----- Santri: saldo dan rincian transaksi -----
+async function sMuat() {
+  try {
+    const r = await panggil('apiSantriSaya', token);
+    if (sesiHabis(r)) return;
+    if (!r.ok) { $('sNama').textContent = r.pesan; $('sKelas').textContent = ''; $('sSaldo').textContent = ''; return; }
+    $('sNama').textContent = r.nama;
+    $('sKelas').textContent = 'Kelas ' + r.kelas + (r.nisn ? ' | NISN ' + r.nisn : '');
+    $('sSaldo').textContent = rupiah(r.saldo);
+  } catch (e) {
+    $('sNama').textContent = 'Koneksi bermasalah, coba lagi';
+  }
+}
+
+async function sMuatRiwayat() {
+  const awal = $('sAwal').value;
+  const akhir = $('sAkhir').value;
+  if (awal && akhir && awal > akhir) {
+    tampil('pesanSantri', 'Tanggal awal tidak boleh setelah tanggal akhir', 'err');
+    return;
+  }
+  sembunyi('pesanSantri');
+  const kotak = $('sRiwayat');
+  kotak.textContent = 'Memuat rincian...';
+  try {
+    const r = await panggil('apiRiwayatSantri', token, awal, akhir);
+    if (sesiHabis(r)) return;
+    if (!r.ok) { kotak.textContent = ''; tampil('pesanSantri', r.pesan, 'err'); return; }
+    if (r.transaksi.length === 0) { kotak.textContent = 'Tidak ada transaksi pada periode ini.'; return; }
+    kotak.innerHTML = '';
+    kotak.appendChild(tabelDari(['Waktu', 'Keterangan', 'Nominal', 'Saldo'],
+      r.transaksi.map(function (x) {
+        return [x.waktu, x.keterangan, (x.masuk ? '+' : '-') + rupiah(x.nominal), rupiah(x.saldo_sesudah)];
+      }), [2, 3]));
+    if (r.terpotong) {
+      const n = document.createElement('div');
+      n.style.cssText = 'font-size:13px;color:#4a5a52;margin-top:6px';
+      n.textContent = 'Hanya 300 transaksi terbaru yang ditampilkan. Persempit rentang tanggal untuk melihat yang lebih lama.';
+      kotak.appendChild(n);
+    }
+  } catch (e) {
+    kotak.textContent = '';
+    tampil('pesanSantri', 'Koneksi bermasalah, coba lagi', 'err');
+  }
+}
+
+// ----- Menu per peran (aman: elemen yang tidak ditemukan dilewati) -----
 let daftarMenuAktif = [], menuSudah = {};
 
 function ikon(isi) {
@@ -1244,39 +1316,27 @@ const IKON = {
   struk: ikon('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>')
 };
 
-function kartuDari(id) { return $(id).closest('.kartu'); }
-
-// sekali: true = data dimuat saat menu pertama dibuka. Lainnya dimuat ulang setiap menu dibuka.
+// pane = id elemen yang ditampilkan saat menu aktif. sekali = data dimuat hanya sekali per login.
 const MENU = {
   bendahara: [
-    { kunci: 'topup', nama: 'Top-up', ikon: IKON.dompet,
-      el: function () { return [$('b1'), $('b2'), $('pesanBend')]; }, muat: null },
-    { kunci: 'batal', nama: 'Pembatalan', ikon: IKON.batal,
-      el: function () { return [kartuDari('daftarBatal')]; }, muat: muatPembatalan },
-    { kunci: 'kelas', nama: 'Riwayat Kelas', ikon: IKON.daftar, sekali: true,
-      el: function () { return [kartuDari('rkKelas')]; }, muat: muatKelas },
-    { kunci: 'cair', nama: 'Pencairan', ikon: IKON.uang,
-      el: function () { return [kartuDari('pPenjual')]; }, muat: muatPenjual }
+    { kunci: 'topup', nama: 'Top-up', ikon: IKON.dompet, pane: ['mTopup'], muat: null },
+    { kunci: 'batal', nama: 'Pembatalan', ikon: IKON.batal, pane: ['mBatal'], muat: muatPembatalan },
+    { kunci: 'kelas', nama: 'Riwayat Kelas', ikon: IKON.daftar, pane: ['mKelas'], sekali: true,
+      muat: function () { isiRentang('bulan_ini'); muatKelas(); } },
+    { kunci: 'cair', nama: 'Pencairan', ikon: IKON.uang, pane: ['mCair'], muat: muatPenjual }
   ],
   kasir: [
-    { kunci: 'kasir', nama: 'Kasir', ikon: IKON.keranjang,
-      el: function () { return [$('kr1'), $('kr2'), $('kr3'), $('pesanKr')]; }, muat: krMuat },
-    { kunci: 'trx24', nama: 'Transaksi 24 Jam', ikon: IKON.jam,
-      el: function () { return [$('kartuTrx24')]; },
+    { kunci: 'kasir', nama: 'Kasir', ikon: IKON.keranjang, pane: ['mKasir'], muat: krMuat },
+    { kunci: 'trx24', nama: 'Transaksi 24 Jam', ikon: IKON.jam, pane: ['mTrx24'],
       muat: function (sorot) { muatTrx24(sorot || ''); } }
   ],
   penjual: [
-    { kunci: 'menu', nama: 'Menu Jualan', ikon: IKON.toko, sekali: true,
-      el: function () { return [kartuDari('daftarMenu')]; }, muat: muatMenu },
-    { kunci: 'jual', nama: 'Penjualan', ikon: IKON.grafik,
-      el: function () { return [kartuDari('riwayatPenjual'), kartuDari('rkTeks')]; },
-      muat: muatRingkasPenjual }
+    { kunci: 'menu', nama: 'Menu Jualan', ikon: IKON.toko, pane: ['mMenuJualan'], sekali: true, muat: muatMenu },
+    { kunci: 'jual', nama: 'Penjualan', ikon: IKON.grafik, pane: ['mPenjualan'], muat: muatRingkasPenjual }
   ],
   santri: [
-    { kunci: 'saldo', nama: 'Saldo', ikon: IKON.koin,
-      el: function () { return [kartuDari('sSaldo')]; }, muat: sMuat },
-    { kunci: 'rincian', nama: 'Rincian', ikon: IKON.struk, sekali: true,
-      el: function () { return [kartuDari('sRiwayat')]; }, muat: sMuatRiwayat }
+    { kunci: 'saldo', nama: 'Saldo', ikon: IKON.koin, pane: ['mSaldo'], muat: sMuat },
+    { kunci: 'rincian', nama: 'Rincian', ikon: IKON.struk, pane: ['mRincian'], sekali: true, muat: sMuatRiwayat }
   ]
 };
 
@@ -1302,22 +1362,24 @@ function bukaMenu(i, param) {
   if (!m) return;
   tutupKamera();
   daftarMenuAktif.forEach(function (x) {
-    x.el().forEach(function (e) { e.classList.add('pane-off'); });
+    x.pane.forEach(function (id) { const e = $(id); if (e) e.classList.add('pane-off'); });
   });
-  m.el().forEach(function (e) { e.classList.remove('pane-off'); });
+  m.pane.forEach(function (id) { const e = $(id); if (e) e.classList.remove('pane-off'); });
   const tombol = $('menu').children;
   for (let k = 0; k < tombol.length; k++) tombol[k].classList.toggle('aktif', k === i);
+  window.scrollTo(0, 0);
   if (m.muat && !(m.sekali && menuSudah[i])) {
     menuSudah[i] = true;
-    m.muat(param);
+    try { m.muat(param); } catch (e) { console.error(e); }
   }
-  window.scrollTo(0, 0);
 }
-  
+
 // ----- Tombol Enter (scanner USB otomatis menekan Enter) -----
 function enter(id, fn) {
-  $(id).addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); fn(); }
+  const e = $(id);
+  if (!e) return;
+  e.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter') { ev.preventDefault(); fn(); }
   });
 }
 enter('user', function () { $('pass').focus(); });
