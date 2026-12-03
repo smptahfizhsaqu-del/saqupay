@@ -44,8 +44,58 @@
                    padding: 12px; font-size: 15px; border-radius: 8px; text-align: left; }
     #menu button.aktif { background: #dff3e6; }
     body.ada-menu { padding-left: 200px; }
-    body.ada-menu .wrap { max-width: 760px; padding-bottom: 16px; }
+    body.ada-menu .wrap { max-width: 1000px; padding-bottom: 16px; }
   }
+  /* ===== Responsif: dua kolom, tombol, tabel ===== */
+  .dua > div { min-width: 0; }
+  .baris { display: flex; gap: 6px; flex-wrap: wrap; }
+  .baris button { flex: 1 1 auto; width: auto; margin: 8px 0 0; padding: 9px 8px; font-size: 14px; }
+
+  .kartu table td { font-variant-numeric: tabular-nums; }
+  .kartu table tr:nth-child(even) td { background: #f6f9f7; }
+  #ringkasKelas th:nth-child(n+2):nth-child(-n+5), #ringkasKelas td:nth-child(n+2):nth-child(-n+5),
+  #rincianKelas th:nth-child(n+5), #rincianKelas td:nth-child(n+5),
+  #sRiwayat th:nth-child(n+3), #sRiwayat td:nth-child(n+3),
+  #riwayatPenjual th:nth-child(5), #riwayatPenjual td:nth-child(5) { text-align: right !important; }
+  #rincianKelas td:first-child, #sRiwayat td:first-child, #riwayatPenjual td:first-child { white-space: nowrap; }
+  #ringkasKelas th:first-child, #ringkasKelas td:first-child { position: sticky; left: 0; background: #fff; z-index: 1; }
+  #ringkasKelas tr:nth-child(even) td:first-child { background: #f6f9f7; }
+
+  #penjual:not(.hide) { display: flex; flex-direction: column; }
+  #penjual > .kartu:last-child { order: -1; }
+
+  @media (max-width: 899px) {
+    input, select { min-height: 44px; }
+    button[style*="padding:6px"], button[style*="padding:8px"] { min-height: 40px; }
+  }
+
+  @media (min-width: 900px) {
+    body.ada-menu input, body.ada-menu select { font-size: 16px; padding: 10px 12px; }
+    body.ada-menu button { width: auto; margin-right: 8px; padding: 10px 18px; font-size: 16px; }
+    body.ada-menu .baris button { flex: 0 1 auto; margin: 8px 0 0; padding: 8px 12px; font-size: 14px; }
+
+    .dua { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; align-items: start; }
+    .dua.kiri { grid-template-columns: 300px minmax(0, 1fr); }
+
+    #kr1:not(.hide) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+    #kr1 > .kartu { margin-bottom: 0; }
+    #kr1 > .kartu:nth-child(1) { grid-column: 1; grid-row: 1 / span 2; }
+    #kr1 > .kartu:nth-child(2) { grid-column: 2; grid-row: 1; }
+    #kr1 > .kartu:nth-child(3) { grid-column: 2; grid-row: 2; }
+    #krMenu button { flex: 1 1 30% !important; }
+
+    #kr2, #kr3, #kamera { max-width: 520px; margin-left: auto; margin-right: auto; }
+    #b1, #b2, #santri > .kartu:first-child { max-width: 520px; }
+    #rkKelas { max-width: 320px; }
+
+    #bar:not(.hide) { display: flex; justify-content: space-between; align-items: center; }
+    #bar button { margin: 0; }
+
+    body.ada-menu .kartu table { font-size: 14px !important; }
+    #ringkasKelas, #rincianKelas, #sRiwayat, #riwayatPenjual { max-height: 65vh; overflow: auto !important; }
+    .kartu table th { position: sticky; top: 0; background: #fff; z-index: 2; }
+    #ringkasKelas th:first-child { z-index: 3; }
+  }  
 </style>
 </head>
 <body>
@@ -134,23 +184,20 @@
   <div id="penjual" class="hide">
     <div class="kartu">
       <div class="besar">Menu jualan saya</div>
-      <div id="daftarMenu" style="margin-bottom:8px">Memuat...</div>
-      <label id="emJudul">Tambah menu baru</label>
-      <input id="emNama" autocomplete="off" maxlength="50" placeholder="Nama menu">
-      <input id="emHarga" inputmode="numeric" autocomplete="off" placeholder="Harga (Rp), boleh dikosongkan" style="margin-top:6px">
-      <button id="btnMenu" onclick="simpanMenu()">Tambah menu</button>
-      <button id="btnBatalMenu" class="abu hide" onclick="batalEditMenu()">Batal ubah</button>
-      <div id="pesanMenu" class="pesan"></div>
+      <div class="dua">
+        <div>
+          <div id="daftarMenu" style="margin-bottom:8px">Memuat...</div>
+        </div>
+        <div>
+          <label id="emJudul">Tambah menu baru</label>
+          <input id="emNama" autocomplete="off" maxlength="50" placeholder="Nama menu">
+          <input id="emHarga" inputmode="numeric" autocomplete="off" placeholder="Harga (Rp), boleh dikosongkan" style="margin-top:6px">
+          <button id="btnMenu" onclick="simpanMenu()">Tambah menu</button>
+          <button id="btnBatalMenu" class="abu hide" onclick="batalEditMenu()">Batal ubah</button>
+          <div id="pesanMenu" class="pesan"></div>
+        </div>
+      </div>
     </div>
-    <div class="kartu">
-      <div class="besar">Penjualan saya</div>
-      <button class="abu" onclick="muatRiwayatPenjual()">Lihat riwayat penjualan</button>
-      <div id="riwayatPenjual" style="margin-top:10px;overflow-x:auto"></div>
-    </div>
-    <div class="kartu">
-      <div id="rkTeks">Memuat ringkasan...</div>
-    </div>
-  </div>
 
   <!-- SANTRI -->
   <div id="santri" class="hide">
@@ -162,21 +209,26 @@
     </div>
     <div class="kartu">
       <div class="besar">Rincian transaksi</div>
-      <label>Dari tanggal</label>
-      <input id="sAwal" type="date">
-      <label>Sampai tanggal</label>
-      <input id="sAkhir" type="date">
-      <div style="display:flex;gap:6px">
-        <button class="abu" style="margin-top:8px" onclick="isiRentangSantri('hari_ini'); sMuatRiwayat()">Hari ini</button>
-        <button class="abu" style="margin-top:8px" onclick="isiRentangSantri('tujuh_hari'); sMuatRiwayat()">7 hari</button>
-        <button class="abu" style="margin-top:8px" onclick="isiRentangSantri('bulan_ini'); sMuatRiwayat()">Bulan ini</button>
-        <button class="abu" style="margin-top:8px" onclick="isiRentangSantri('semua'); sMuatRiwayat()">Semua</button>
+      <div class="dua kiri">
+        <div>
+          <label>Dari tanggal</label>
+          <input id="sAwal" type="date">
+          <label>Sampai tanggal</label>
+          <input id="sAkhir" type="date">
+          <div class="baris">
+            <button class="abu" onclick="isiRentangSantri('hari_ini'); sMuatRiwayat()">Hari ini</button>
+            <button class="abu" onclick="isiRentangSantri('tujuh_hari'); sMuatRiwayat()">7 hari</button>
+            <button class="abu" onclick="isiRentangSantri('bulan_ini'); sMuatRiwayat()">Bulan ini</button>
+            <button class="abu" onclick="isiRentangSantri('semua'); sMuatRiwayat()">Semua</button>
+          </div>
+          <button onclick="sMuatRiwayat()">Tampilkan</button>
+        </div>
+        <div>
+          <div id="pesanSantri" class="pesan"></div>
+          <div id="sRiwayat" style="margin-top:10px;overflow-x:auto"></div>
+        </div>
       </div>
-      <button onclick="sMuatRiwayat()">Tampilkan</button>
-      <div id="pesanSantri" class="pesan"></div>
-      <div id="sRiwayat" style="margin-top:10px;overflow-x:auto"></div>
     </div>
-  </div>
   
   <!-- BENDAHARA -->
   <div id="bendahara" class="hide">
@@ -209,15 +261,21 @@
       <div class="besar">Riwayat per kelas</div>
       <label>Kelas</label>
       <select id="rkKelas"></select>
-      <label>Dari tanggal</label>
-      <input id="rkAwal" type="date">
-      <label>Sampai tanggal</label>
-      <input id="rkAkhir" type="date">
-      <div style="display:flex;gap:6px">
-        <button class="abu" style="margin-top:8px" onclick="isiRentang('hari_ini')">Hari ini</button>
-        <button class="abu" style="margin-top:8px" onclick="isiRentang('tujuh_hari')">7 hari</button>
-        <button class="abu" style="margin-top:8px" onclick="isiRentang('bulan_ini')">Bulan ini</button>
-        <button class="abu" style="margin-top:8px" onclick="isiRentang('semua')">Semua</button>
+      <div class="dua">
+        <div>
+          <label>Dari tanggal</label>
+          <input id="rkAwal" type="date">
+        </div>
+        <div>
+          <label>Sampai tanggal</label>
+          <input id="rkAkhir" type="date">
+        </div>
+      </div>
+      <div class="baris">
+        <button class="abu" onclick="isiRentang('hari_ini')">Hari ini</button>
+        <button class="abu" onclick="isiRentang('tujuh_hari')">7 hari</button>
+        <button class="abu" onclick="isiRentang('bulan_ini')">Bulan ini</button>
+        <button class="abu" onclick="isiRentang('semua')">Semua</button>
       </div>
       <button onclick="tampilKelas()">Tampilkan</button>
       <div id="pesanKelas" class="pesan"></div>
@@ -227,18 +285,22 @@
 
     <div class="kartu">
       <div class="besar">Pencairan dana penjual</div>
-      <label>Pilih penjual</label>
-      <select id="pPenjual" onchange="pPilih()"></select>
-      <div id="pInfo" style="margin-top:8px"></div>
-      <label>Nominal yang dicairkan (Rp)</label>
-      <input id="pNominal" inputmode="numeric" autocomplete="off">
-      <label>Catatan (misal: transfer BRI atau tunai)</label>
-      <input id="pCatatan" autocomplete="off" maxlength="100">
-      <button id="btnCair" onclick="pCairkan()">Cairkan</button>
-      <div id="pesanCair" class="pesan"></div>
-    </div>
-  </div>
-</div>
+      <div class="dua">
+        <div>
+          <label>Pilih penjual</label>
+          <select id="pPenjual" onchange="pPilih()"></select>
+          <div id="pInfo" style="margin-top:8px"></div>
+        </div>
+        <div>
+          <label>Nominal yang dicairkan (Rp)</label>
+          <input id="pNominal" inputmode="numeric" autocomplete="off">
+          <label>Catatan (misal: transfer BRI atau tunai)</label>
+          <input id="pCatatan" autocomplete="off" maxlength="100">
+          <button id="btnCair" onclick="pCairkan()">Cairkan</button>
+          <div id="pesanCair" class="pesan"></div>
+        </div>
+      </div>
+    </div>    
 
 <nav id="menu" class="hide"></nav>
 
