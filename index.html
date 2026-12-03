@@ -24,6 +24,28 @@
   .err { background: #fde3e1; color: #8b1a10; }
   .besar { font-size: 22px; font-weight: bold; margin-bottom: 6px; }
   .hide { display: none; }
+  .pane-off { display: none !important; }
+
+  /* Menu: HP = bar bawah, laptop = menu samping */
+  #menu { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex;
+          background: #fff; border-top: 1px solid #d5ddd8;
+          padding-bottom: env(safe-area-inset-bottom); }
+  #menu.hide { display: none; }
+  #menu button { flex: 1; width: auto; margin: 0; padding: 8px 2px 6px; border: 0; border-radius: 0;
+                 background: transparent; color: #4a5a52; font-size: 11px;
+                 display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  #menu button.aktif { color: #1b5e3f; font-weight: bold; }
+  body.ada-menu .wrap { padding-bottom: 90px; }
+
+  @media (min-width: 900px) {
+    #menu { top: 0; right: auto; width: 200px; flex-direction: column; gap: 4px;
+            padding: 16px 8px; border-top: 0; border-right: 1px solid #d5ddd8; }
+    #menu button { flex: none; flex-direction: row; justify-content: flex-start; gap: 10px;
+                   padding: 12px; font-size: 15px; border-radius: 8px; text-align: left; }
+    #menu button.aktif { background: #dff3e6; }
+    body.ada-menu { padding-left: 200px; }
+    body.ada-menu .wrap { max-width: 760px; padding-bottom: 16px; }
+  }
 </style>
 </head>
 <body>
@@ -218,6 +240,8 @@
   </div>
 </div>
 
+<nav id="menu" class="hide"></nav>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbxg60hlqOu_xPAydyV_AgHthFNJl5YcGDYGfr2cBzwGPml9xG7tIYB2N26r6u5g0Q2cNQ/exec';
@@ -290,6 +314,7 @@ function keluarLokal(pesan) {
   krItems = []; krKartuAktif = null; krIdTerakhir = '';
   $('daftarTrx24').innerHTML = ''; $('daftarBatal').innerHTML = '';
   lihat('keranjang', false); lihat('penjual', false); lihat('bendahara', false); lihat('santri', false);
+  lihat('menu', false); document.body.classList.remove('ada-menu');
   lihat('bar', false); lihat('login', true);
   if (pesan) tampil('pesanLogin', pesan, 'err'); else sembunyi('pesanLogin');
   $('user').focus();
@@ -360,15 +385,13 @@ function tampilkanHalaman() {
   lihat('santri', sesi.peran === 'santri');
   sembunyi('pesanBend'); sembunyi('pesanCair'); sembunyi('pesanSantri');
   if (sesi.peran === 'kasir') {
-    krTransaksiBaru(); krMuat();
-  } else if (sesi.peran === 'penjual') {
-    muatRingkasPenjual(); muatMenu();
+    krTransaksiBaru();
   } else if (sesi.peran === 'santri') {
     isiRentangSantri('bulan_ini');
-    sMuat(); sMuatRiwayat();
-  } else {
-    bendaharaReset(); muatPenjual(); muatKelas(); muatPembatalan();
+  } else if (sesi.peran === 'bendahara') {
+    bendaharaReset();
   }
+  siapkanMenu();
 }
 
 // ----- Kamera (scan langsung) -----
@@ -1071,8 +1094,8 @@ async function sMuatRiwayat() {
 function krPintasBatal() {
   const id = krIdTerakhir;
   krTransaksiBaru();
-  muatTrx24(id);
-  $('kartuTrx24').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const i = daftarMenuAktif.findIndex(function (m) { return m.kunci === 'trx24'; });
+  if (i >= 0) bukaMenu(i, id);
 }
 
 async function muatTrx24(sorot) {
@@ -1198,6 +1221,97 @@ async function prosesPembatalan(x, aksi) {
   } catch (e) {
     tampil('pesanBatal', 'Koneksi bermasalah. Muat ulang daftar sebelum mengulang.', 'err');
   }
+}
+
+// ----- Menu per peran -----
+let daftarMenuAktif = [], menuSudah = {};
+
+function ikon(isi) {
+  return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + isi + '</svg>';
+}
+
+const IKON = {
+  dompet: ikon('<path d="M3 7h15a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z"/><path d="M3 7l12-3v3"/><circle cx="17" cy="14" r="1"/>'),
+  batal: ikon('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'),
+  daftar: ikon('<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>'),
+  uang: ikon('<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>'),
+  keranjang: ikon('<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2l2.5 11h11l2-8H6"/>'),
+  jam: ikon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  toko: ikon('<path d="M4 10l1-5h14l1 5"/><path d="M5 10v9h14v-9"/><path d="M4 10a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0"/>'),
+  grafik: ikon('<path d="M5 20V12M12 20V5M19 20V9"/>'),
+  koin: ikon('<circle cx="12" cy="12" r="9"/><path d="M14.5 9a2.5 2 0 0 0-2.5-1.5c-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2A2.5 2 0 0 1 9.5 15M12 6v1.5M12 16.5V18"/>'),
+  struk: ikon('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>')
+};
+
+function kartuDari(id) { return $(id).closest('.kartu'); }
+
+// sekali: true = data dimuat saat menu pertama dibuka. Lainnya dimuat ulang setiap menu dibuka.
+const MENU = {
+  bendahara: [
+    { kunci: 'topup', nama: 'Top-up', ikon: IKON.dompet,
+      el: function () { return [$('b1'), $('b2'), $('pesanBend')]; }, muat: null },
+    { kunci: 'batal', nama: 'Pembatalan', ikon: IKON.batal,
+      el: function () { return [kartuDari('daftarBatal')]; }, muat: muatPembatalan },
+    { kunci: 'kelas', nama: 'Riwayat Kelas', ikon: IKON.daftar, sekali: true,
+      el: function () { return [kartuDari('rkKelas')]; }, muat: muatKelas },
+    { kunci: 'cair', nama: 'Pencairan', ikon: IKON.uang,
+      el: function () { return [kartuDari('pPenjual')]; }, muat: muatPenjual }
+  ],
+  kasir: [
+    { kunci: 'kasir', nama: 'Kasir', ikon: IKON.keranjang,
+      el: function () { return [$('kr1'), $('kr2'), $('kr3'), $('pesanKr')]; }, muat: krMuat },
+    { kunci: 'trx24', nama: 'Transaksi 24 Jam', ikon: IKON.jam,
+      el: function () { return [$('kartuTrx24')]; },
+      muat: function (sorot) { muatTrx24(sorot || ''); } }
+  ],
+  penjual: [
+    { kunci: 'menu', nama: 'Menu Jualan', ikon: IKON.toko, sekali: true,
+      el: function () { return [kartuDari('daftarMenu')]; }, muat: muatMenu },
+    { kunci: 'jual', nama: 'Penjualan', ikon: IKON.grafik,
+      el: function () { return [kartuDari('riwayatPenjual'), kartuDari('rkTeks')]; },
+      muat: muatRingkasPenjual }
+  ],
+  santri: [
+    { kunci: 'saldo', nama: 'Saldo', ikon: IKON.koin,
+      el: function () { return [kartuDari('sSaldo')]; }, muat: sMuat },
+    { kunci: 'rincian', nama: 'Rincian', ikon: IKON.struk, sekali: true,
+      el: function () { return [kartuDari('sRiwayat')]; }, muat: sMuatRiwayat }
+  ]
+};
+
+function siapkanMenu() {
+  menuSudah = {};
+  daftarMenuAktif = MENU[sesi.peran] || [];
+  const nav = $('menu');
+  nav.innerHTML = '';
+  daftarMenuAktif.forEach(function (m, i) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = m.ikon + '<span>' + m.nama + '</span>';
+    b.onclick = function () { bukaMenu(i); };
+    nav.appendChild(b);
+  });
+  lihat('menu', true);
+  document.body.classList.add('ada-menu');
+  bukaMenu(0);
+}
+
+function bukaMenu(i, param) {
+  const m = daftarMenuAktif[i];
+  if (!m) return;
+  tutupKamera();
+  daftarMenuAktif.forEach(function (x) {
+    x.el().forEach(function (e) { e.classList.add('pane-off'); });
+  });
+  m.el().forEach(function (e) { e.classList.remove('pane-off'); });
+  const tombol = $('menu').children;
+  for (let k = 0; k < tombol.length; k++) tombol[k].classList.toggle('aktif', k === i);
+  if (m.muat && !(m.sekali && menuSudah[i])) {
+    menuSudah[i] = true;
+    m.muat(param);
+  }
+  window.scrollTo(0, 0);
 }
   
 // ----- Tombol Enter (scanner USB otomatis menekan Enter) -----
