@@ -95,9 +95,17 @@
     <div id="kr3" class="kartu hide">
       <div class="besar" id="krHasil"></div>
       <div id="krDetail"></div>
+      <button class="abu" style="width:auto;padding:6px 12px;font-size:13px;margin-top:8px" onclick="krPintasBatal()">Ada yang salah? Ajukan pembatalan</button>
       <button onclick="krTransaksiBaru()">Transaksi baru</button>
     </div>
     <div id="pesanKr" class="pesan"></div>
+
+    <div id="kartuTrx24" class="kartu">
+      <div class="besar">Transaksi 24 jam terakhir</div>
+      <button class="abu" onclick="muatTrx24('')">Muat transaksi</button>
+      <div id="pesanTrx24" class="pesan"></div>
+      <div id="daftarTrx24" style="margin-top:10px"></div>
+    </div>
   </div>
 
   <!-- PENJUAL (lihat saja, kelola menu sendiri) -->
@@ -167,6 +175,13 @@
       <button class="abu" onclick="bendaharaReset()">Batal</button>
     </div>
     <div id="pesanBend" class="pesan"></div>
+
+    <div class="kartu">
+      <div class="besar">Pengajuan pembatalan</div>
+      <button class="abu" onclick="muatPembatalan()">Muat ulang</button>
+      <div id="pesanBatal" class="pesan"></div>
+      <div id="daftarBatal" style="margin-top:10px">Memuat...</div>
+    </div>
     
     <div class="kartu">
       <div class="besar">Riwayat per kelas</div>
@@ -212,7 +227,7 @@ let token = null, sesi = null, kartuAktif = null, pemindai = null;
 let daftarPenjual = [];
 let kelasTerpilih = '', awalTerpilih = '', akhirTerpilih = '';
 let menuLama = null; // nama menu yang sedang diubah (null = mode tambah)
-let krPenjual = [], krMenu = {}, krItems = [], krKartuAktif = null, krTimer = null;
+let krPenjual = [], krMenu = {}, krItems = [], krKartuAktif = null, krTimer = null, krIdTerakhir = '';
 
 // ----- Fungsi umum -----
 function $(id) { return document.getElementById(id); }
@@ -272,7 +287,8 @@ function keluarLokal(pesan) {
   hapusSesi();
   tutupKamera();
   clearTimeout(krTimer);
-  krItems = []; krKartuAktif = null;
+  krItems = []; krKartuAktif = null; krIdTerakhir = '';
+  $('daftarTrx24').innerHTML = ''; $('daftarBatal').innerHTML = '';
   lihat('keranjang', false); lihat('penjual', false); lihat('bendahara', false); lihat('santri', false);
   lihat('bar', false); lihat('login', true);
   if (pesan) tampil('pesanLogin', pesan, 'err'); else sembunyi('pesanLogin');
@@ -351,7 +367,7 @@ function tampilkanHalaman() {
     isiRentangSantri('bulan_ini');
     sMuat(); sMuatRiwayat();
   } else {
-    bendaharaReset(); muatPenjual(); muatKelas();
+    bendaharaReset(); muatPenjual(); muatKelas(); muatPembatalan();
   }
 }
 
@@ -568,7 +584,8 @@ async function krBayar() {
         ' | Sisa saldo ' + rupiah(r.saldo_sesudah);
       krItems = [];
       krTampil();
-      krTimer = setTimeout(krTransaksiBaru, 10000);
+      krIdTerakhir = r.id_transaksi;
+      krTimer = setTimeout(krTransaksiBaru, 15000);
     } else if (r.pesan.indexOf('PIN salah') === 0 && r.pesan.indexOf('dikunci') === -1) {
       tampil('pesanKr', r.pesan, 'err');
       $('krPin').focus();
@@ -622,7 +639,8 @@ async function muatRiwayatPenjual() {
     kotak.innerHTML = '';
     kotak.appendChild(tabelDari(['Waktu', 'Jenis', 'Santri', 'Barang', 'Nominal'],
       r.transaksi.map(function (x) {
-        return [x.waktu, x.jenis === 'pencairan' ? 'pencairan diterima' : 'penjualan', x.santri, x.barang, rupiah(x.nominal)];
+        const label = x.jenis === 'pencairan' ? 'pencairan diterima' : (x.jenis === 'batal_bayar' ? 'pembatalan' : 'penjualan');
+        return [x.waktu, label, x.santri, x.barang, (x.jenis === 'batal_bayar' ? '-' : '') + rupiah(x.nominal)];
       })));
   } catch (e) {
     kotak.textContent = 'Koneksi bermasalah, coba lagi';
@@ -964,7 +982,7 @@ async function bukaRincian(idKartu, nama) {
     }
     kotak.appendChild(tabelDari(['Waktu', 'Santri', 'Jenis', 'Penjual', 'Nominal', 'Saldo'],
       r.daftar.map(function (x) {
-        const tanda = x.jenis === 'topup' ? '+' : '-';
+        const tanda = (x.jenis === 'topup' || x.jenis === 'batal_bayar') ? '+' : '-';
         return [x.waktu, x.nama, x.jenis + (x.catatan ? ' (' + x.catatan + ')' : ''),
                 x.penjual, tanda + rupiah(x.nominal), rupiah(x.saldo_sesudah)];
       })));
@@ -1046,6 +1064,139 @@ async function sMuatRiwayat() {
   } catch (e) {
     kotak.textContent = '';
     tampil('pesanSantri', 'Koneksi bermasalah, coba lagi', 'err');
+  }
+}
+
+// ----- Kasir: transaksi 24 jam dan pengajuan pembatalan -----
+function krPintasBatal() {
+  const id = krIdTerakhir;
+  krTransaksiBaru();
+  muatTrx24(id);
+  $('kartuTrx24').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function muatTrx24(sorot) {
+  const kotak = $('daftarTrx24');
+  kotak.textContent = 'Memuat...';
+  try {
+    const r = await panggil('apiTransaksi24Jam', token);
+    if (sesiHabis(r)) return;
+    if (!r.ok) { kotak.textContent = ''; tampil('pesanTrx24', r.pesan, 'err'); return; }
+    kotak.innerHTML = '';
+    if (r.daftar.length === 0) { kotak.textContent = 'Tidak ada transaksi dalam 24 jam terakhir.'; return; }
+    r.daftar.forEach(function (x) {
+      const baris = document.createElement('div');
+      baris.style.cssText = 'border-bottom:1px solid #e2e8e4;padding:8px 0';
+      if (sorot && x.id_transaksi === sorot) baris.style.background = '#fff6d6';
+      const teks = document.createElement('div');
+      teks.style.cssText = 'font-size:14px';
+      teks.textContent = x.waktu + ' | ' + x.santri + ' | ' + x.penjual + ': ' + x.barang +
+        ' | ' + rupiah(x.nominal);
+      baris.appendChild(teks);
+      if (x.status === 'dibatalkan') {
+        const s = document.createElement('div');
+        s.style.cssText = 'font-size:13px;color:#8b1a10';
+        s.textContent = 'Sudah dibatalkan';
+        baris.appendChild(s);
+      } else if (x.status === 'menunggu') {
+        const s = document.createElement('div');
+        s.style.cssText = 'font-size:13px;color:#7a5a00';
+        s.textContent = 'Menunggu persetujuan bendahara';
+        baris.appendChild(s);
+      } else {
+        if (x.status === 'ditolak') {
+          const s = document.createElement('div');
+          s.style.cssText = 'font-size:13px;color:#8b1a10';
+          s.textContent = 'Pengajuan ditolak' + (x.catatan ? ': ' + x.catatan : '');
+          baris.appendChild(s);
+        }
+        const tb = document.createElement('button');
+        tb.textContent = 'Ajukan pembatalan';
+        tb.className = 'abu';
+        tb.style.cssText = 'width:auto;margin:6px 0 0;padding:6px 10px;font-size:13px';
+        tb.onclick = function () { ajukanBatal(x); };
+        baris.appendChild(tb);
+      }
+      kotak.appendChild(baris);
+    });
+  } catch (e) {
+    kotak.textContent = '';
+    tampil('pesanTrx24', 'Koneksi bermasalah, coba lagi', 'err');
+  }
+}
+
+async function ajukanBatal(x) {
+  const alasan = prompt('Alasan membatalkan ' + x.penjual + ' ' + rupiah(x.nominal) +
+    ' (' + x.santri + '). Sebutkan juga nama kasir:');
+  if (alasan === null) return;
+  if (alasan.trim().length < 3) { tampil('pesanTrx24', 'Alasan wajib diisi', 'err'); return; }
+  try {
+    const r = await panggil('apiAjukanBatal', token, x.id_transaksi, x.id_penjual, alasan.trim());
+    if (sesiHabis(r)) return;
+    tampil('pesanTrx24', r.ok ? '✔ Pengajuan terkirim, menunggu persetujuan bendahara' : r.pesan,
+      r.ok ? 'ok' : 'err');
+    if (r.ok) muatTrx24('');
+  } catch (e) {
+    tampil('pesanTrx24', 'Koneksi bermasalah. Muat ulang daftar sebelum mengulang.', 'err');
+  }
+}
+
+// ----- Bendahara: pengajuan pembatalan -----
+async function muatPembatalan() {
+  const kotak = $('daftarBatal');
+  try {
+    const r = await panggil('apiDaftarPembatalan', token);
+    if (sesiHabis(r)) return;
+    if (!r.ok) { kotak.textContent = r.pesan; return; }
+    kotak.innerHTML = '';
+    if (r.daftar.length === 0) { kotak.textContent = 'Tidak ada pengajuan yang menunggu.'; return; }
+    r.daftar.forEach(function (x) {
+      const baris = document.createElement('div');
+      baris.style.cssText = 'border-bottom:1px solid #e2e8e4;padding:8px 0';
+      const teks = document.createElement('div');
+      teks.style.cssText = 'font-size:14px';
+      teks.textContent = x.santri + ' | ' + x.penjual + ': ' + x.barang + ' | ' + rupiah(x.nominal);
+      const info = document.createElement('div');
+      info.style.cssText = 'font-size:13px;color:#4a5a52';
+      info.textContent = 'Diajukan ' + x.waktu + ' oleh ' + x.pengaju + '. Alasan: ' + x.alasan;
+      const aksi = document.createElement('div');
+      aksi.style.cssText = 'display:flex;gap:6px';
+      const ya = document.createElement('button');
+      ya.textContent = 'Setujui';
+      ya.style.cssText = 'margin:6px 0 0;padding:8px;font-size:14px';
+      ya.onclick = function () { prosesPembatalan(x, 'setuju'); };
+      const tolak = document.createElement('button');
+      tolak.textContent = 'Tolak';
+      tolak.style.cssText = 'margin:6px 0 0;padding:8px;font-size:14px;background:#a33a2d';
+      tolak.onclick = function () { prosesPembatalan(x, 'tolak'); };
+      aksi.appendChild(ya);
+      aksi.appendChild(tolak);
+      baris.appendChild(teks);
+      baris.appendChild(info);
+      baris.appendChild(aksi);
+      kotak.appendChild(baris);
+    });
+  } catch (e) {
+    kotak.textContent = 'Koneksi bermasalah, coba lagi';
+  }
+}
+
+async function prosesPembatalan(x, aksi) {
+  let catatan = '';
+  if (aksi === 'tolak') {
+    catatan = prompt('Alasan penolakan:');
+    if (catatan === null) return;
+  } else if (!confirm('Batalkan belanja ' + x.santri + ' di ' + x.penjual + '? Saldo santri dikembalikan ' +
+      rupiah(x.nominal) + ' dan penjualan penjual berkurang.')) {
+    return;
+  }
+  try {
+    const r = await panggil('apiProsesPembatalan', token, x.id, aksi, catatan);
+    if (sesiHabis(r)) return;
+    tampil('pesanBatal', r.ok ? '✔ ' + r.pesan : r.pesan, r.ok ? 'ok' : 'err');
+    muatPembatalan();
+  } catch (e) {
+    tampil('pesanBatal', 'Koneksi bermasalah. Muat ulang daftar sebelum mengulang.', 'err');
   }
 }
   
