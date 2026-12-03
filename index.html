@@ -37,6 +37,14 @@
   #menu button.aktif { color: #1b5e3f; font-weight: bold; }
   body.ada-menu .wrap { padding-bottom: 90px; }
 
+  /* ===== Bar atas: ringkas ===== */
+  #bar:not(.hide) { display: flex; justify-content: space-between; align-items: center;
+                    gap: 8px; padding: 8px 12px; margin-bottom: 8px; }
+  #bar #info { flex: 1; min-width: 0; font-size: 14px; font-weight: bold; color: #1b5e3f;
+               white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #bar #btnKeluar { flex: none; width: auto; margin: 0; padding: 5px 10px; font-size: 12px;
+                    border-radius: 6px; display: inline-flex; align-items: center; gap: 4px; }
+  
   /* ===== Responsif ===== */
   .dua > div { min-width: 0; }
   .baris { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -79,9 +87,6 @@
     #b1, #b2, #mSaldo { max-width: 520px; }
     #rkKelas { max-width: 320px; }
 
-    #bar:not(.hide) { display: flex; justify-content: space-between; align-items: center; }
-    #bar button { margin: 0; }
-
     body.ada-menu .kartu table { font-size: 14px !important; }
     #ringkasKelas, #rincianKelas, #sRiwayat, #riwayatPenjual { max-height: 65vh; overflow: auto !important; }
     .kartu table th { position: sticky; top: 0; background: #fff; z-index: 2; }
@@ -106,12 +111,6 @@
     <input id="pass" type="password" autocomplete="off">
     <button id="btnMasuk" onclick="masukKlik()">Masuk</button>
     <div id="pesanLogin" class="pesan"></div>
-  </div>
-
-  <!-- BAR ATAS -->
-  <div id="bar" class="kartu hide">
-    <div id="info"></div>
-    <button class="abu" onclick="keluarKlik()">Keluar</button>
   </div>
 
   <!-- KAMERA -->
@@ -404,6 +403,7 @@ function keluarLokal(pesan) {
 }
 
 async function keluarKlik() {
+  if (!confirm('Yakin ingin keluar?')) return;
   const t = token;
   keluarLokal('');
   try { await panggil('keluar', t); } catch (e) {}
@@ -460,8 +460,13 @@ function tampilkanHalaman() {
     return;
   }
   lihat('login', false); lihat('bar', true);
-  $('info').textContent = sesi.username + ' (' + sesi.peran +
-    (sesi.id_penjual ? ' - ' + sesi.id_penjual : '') + ')';
+  const namaTampil = sesi.peran === 'santri'
+    ? (sesi.nama || sesi.username)
+    : (sesi.peran === 'penjual'
+        ? (sesi.nama_penjual || sesi.id_penjual || sesi.username)
+        : sesi.username);
+  $('info').textContent = namaTampil;
+  $('info').title = namaTampil;
   lihat('keranjang', sesi.peran === 'kasir');
   lihat('penjual', sesi.peran === 'penjual');
   lihat('bendahara', sesi.peran === 'bendahara');
