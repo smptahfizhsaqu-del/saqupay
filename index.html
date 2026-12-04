@@ -31,6 +31,17 @@
   .besar { font-size: 22px; font-weight: bold; margin-bottom: 6px; }
   .hide { display: none; }
   .pane-off { display: none !important; }
+  
+  /* ===== Kotak konfirmasi ===== */
+  #kfLatar { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.45);
+             display: flex; align-items: center; justify-content: center; padding: 16px; }
+  #kfLatar.hide { display: none; }
+  #kfKotak { background: #fff; border-radius: 12px; padding: 18px; width: 100%; max-width: 320px;
+             box-shadow: 0 4px 16px rgba(0,0,0,.25); }
+  #kfJudul { font-size: 16px; font-weight: bold; margin-bottom: 6px; }
+  #kfKet { font-size: 13px; color: #4a5a52; margin-bottom: 14px; }
+  #kfTombol { display: flex; gap: 8px; }
+  #kfTombol button { flex: 1; width: auto; margin: 0; padding: 10px; font-size: 14px; }
 
   /* ===== Menu: HP = bar bawah, laptop = menu samping ===== */
   #menu { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex;
@@ -342,6 +353,17 @@
   </div>
 </div>
 
+<div id="kfLatar" class="hide" onclick="if (event.target === this) konfirmasiTutup(false)">
+  <div id="kfKotak" role="dialog" aria-modal="true">
+    <div id="kfJudul"></div>
+    <div id="kfKet"></div>
+    <div id="kfTombol">
+      <button type="button" id="kfBatal" class="abu" onclick="konfirmasiTutup(false)">Batal</button>
+      <button type="button" id="kfYa" onclick="konfirmasiTutup(true)">Ya</button>
+    </div>
+  </div>
+</div>
+  
 <nav id="menu" class="hide"></nav>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
@@ -369,6 +391,34 @@ function tampil(id, teks, jenis) {
   e.style.display = 'block';
 }
 
+// ----- Kotak konfirmasi -----
+let konfirmasiSelesai = null;
+
+function konfirmasi(judul, ket, labelYa, merah) {
+  return new Promise(function (selesai) {
+    if (konfirmasiSelesai) konfirmasiSelesai(false);
+    $('kfJudul').textContent = judul;
+    $('kfKet').textContent = ket;
+    const ya = $('kfYa');
+    ya.textContent = labelYa;
+    ya.style.background = merah ? '#a33a2d' : '#1b5e3f';
+    $('kfLatar').classList.remove('hide');
+    konfirmasiSelesai = selesai;
+    $('kfBatal').focus();
+  });
+}
+
+function konfirmasiTutup(hasil) {
+  $('kfLatar').classList.add('hide');
+  const s = konfirmasiSelesai;
+  konfirmasiSelesai = null;
+  if (s) s(hasil);
+}
+
+document.addEventListener('keydown', function (ev) {
+  if (ev.key === 'Escape' && konfirmasiSelesai) konfirmasiTutup(false);
+});
+  
 async function panggil(fn, ...args) {
   const res = await fetch(API_URL, {
     method: 'POST',
@@ -427,7 +477,7 @@ function keluarLokal(pesan) {
 }
 
 async function keluarKlik() {
-  if (!confirm('Yakin ingin keluar?')) return;
+  if (!(await konfirmasi('Keluar dari SAQU PAY?', 'Kamu perlu login lagi untuk masuk.', 'Keluar', true))) return;
   const t = token;
   keluarLokal('');
   try { await panggil('keluar', t); } catch (e) {}
@@ -952,7 +1002,7 @@ async function simpanMenu() {
 }
 
 async function hapusMenu(nama) {
-  if (!confirm('Hapus menu "' + nama + '" secara permanen?')) return;
+  if (!(await konfirmasi('Hapus menu?', '"' + nama + '" akan dihapus secara permanen.', 'Hapus', true))) return;
   try {
     const r = await panggil('apiHapusMenu', token, nama);
     if (sesiHabis(r)) return;
@@ -1091,8 +1141,9 @@ async function prosesPembatalan(x, aksi) {
   if (aksi === 'tolak') {
     catatan = prompt('Alasan penolakan:');
     if (catatan === null) return;
-  } else if (!confirm('Batalkan belanja ' + x.santri + ' di ' + x.penjual + '? Saldo santri dikembalikan ' +
-      rupiah(x.nominal) + ' dan penjualan penjual berkurang.')) {
+  } else if (!(await konfirmasi('Setujui pembatalan?',
+      'Saldo ' + x.santri + ' dikembalikan ' + rupiah(x.nominal) + ' dan penjualan ' + x.penjual + ' berkurang.',
+      'Setujui', false))) {
     return;
   }
   try {
