@@ -275,6 +275,7 @@
         </div>
       </div>
       <div id="pesanBend" class="pesan"></div>
+      <div id="waTopup" style="margin-top:8px"></div>
     </div>
 
     <div id="mBatal" class="kartu">
@@ -950,11 +951,37 @@ async function hapusMenu(nama) {
   }
 }
 
+// ----- WhatsApp orang tua -----
+function bukaWa(nomor, pesan) {
+  window.open('https://wa.me/' + nomor + '?text=' + encodeURIComponent(pesan), '_blank');
+}
+
+function tampilWaTopup(r) {
+  const kotak = $('waTopup');
+  kotak.innerHTML = '';
+  if (!r.wa_ortu) {
+    kotak.textContent = 'Nomor orang tua belum diisi';
+    kotak.style.cssText = 'margin-top:8px;font-size:13px;color:#7a5a00';
+    return;
+  }
+  kotak.style.cssText = 'margin-top:8px';
+  const pesan = 'Assalamualaikum, top-up saldo SAQU PAY atas nama ' + r.nama +
+    ' sebesar ' + rupiah(r.nominal) + ' berhasil. Saldo sekarang ' +
+    rupiah(r.saldo_sesudah) + '. Terima kasih.';
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = 'Kirim WA ke orang tua';
+  b.style.background = '#25a244';
+  b.onclick = function () { bukaWa(r.wa_ortu, pesan); };
+  kotak.appendChild(b);
+}
+  
 // ----- Bendahara: top-up -----
 function bendaharaReset() {
   kartuAktif = null;
   $('bId').value = ''; $('bNominal').value = ''; $('bCatatan').value = '';
   lihat('b1', true); lihat('b2', false);
+  $('waTopup').innerHTML = '';
 }
 
 async function bCek() {
@@ -971,6 +998,7 @@ async function bCek() {
     kartuAktif = { id: r.id_kartu };
     sembunyi('pesanBend');
     $('bNama').textContent = r.nama + ' (kelas ' + r.kelas + ')';
+    $('waTopup').innerHTML = '';
     $('bSaldo').textContent = 'Saldo saat ini: ' + rupiah(r.saldo);
     lihat('b1', false); lihat('b2', true);
     $('bNominal').focus();
@@ -990,6 +1018,7 @@ async function bSimpan() {
       bendaharaReset();
       tampil('pesanBend', '✔ Top-up berhasil: ' + r.nama + ' +' + rupiah(r.nominal) +
         ' | Saldo baru ' + rupiah(r.saldo_sesudah), 'ok');
+      tampilWaTopup(r);
     } else {
       tampil('pesanBend', r.pesan, 'err');
     }
@@ -1218,6 +1247,22 @@ async function tampilKelas() {
       tombol.style.cssText = 'width:auto;margin:0;padding:6px 10px;font-size:13px';
       tombol.onclick = function () { bukaRincian(s.id_kartu, s.nama); };
       tdAksi.appendChild(tombol);
+      if (s.wa) {
+        const tw = document.createElement('button');
+        tw.textContent = 'WA';
+        tw.style.cssText = 'width:auto;margin:0 0 0 6px;padding:6px 10px;font-size:13px;background:#25a244';
+        tw.onclick = function () {
+          bukaWa(s.wa, 'Assalamualaikum, saldo SAQU PAY atas nama ' + s.nama +
+            ' saat ini ' + rupiah(s.saldo) +
+            '. Silahkan untuk melakukan Transfer ke Musyrif Kelas, Terima kasih.');
+        };
+        tdAksi.appendChild(tw);
+      } else {
+        const ket = document.createElement('div');
+        ket.style.cssText = 'font-size:11px;color:#7a5a00;margin-top:2px';
+        ket.textContent = 'Nomor orang tua belum diisi';
+        tdAksi.appendChild(ket);
+      }
     });
     const total = tabel.insertRow();
     ['Total kelas', rupiah(tTopup), rupiah(tBelanja), rupiah(tSaldo), String(tJumlah), ''].forEach(function (t, i) {
