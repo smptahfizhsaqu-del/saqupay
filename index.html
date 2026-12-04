@@ -21,6 +21,10 @@
            background: #1b5e3f; color: #fff; margin-top: 12px; cursor: pointer; }
   button.abu { background: #7b8a82; }
   button:disabled { opacity: .5; }
+    #pilihJenis { display: flex; gap: 8px; }
+  #pilihJenis button { flex: 1; margin: 0; padding: 10px; font-size: 15px;
+                       background: #e3e9e5; color: #4a5a52; }
+  #pilihJenis button.aktif { background: #1b5e3f; color: #fff; font-weight: bold; }
   .pesan { padding: 10px; border-radius: 8px; margin-top: 10px; display: none; }
   .ok { background: #dff3e6; color: #145a32; }
   .err { background: #fde3e1; color: #8b1a10; }
@@ -106,10 +110,11 @@
   <!-- LOGIN -->
   <div id="login" class="kartu">
     <label>Masuk sebagai</label>
-    <select id="jenisLogin" onchange="gantiJenisLogin()">
-      <option value="petugas">Petugas</option>
-      <option value="santri">Santri</option>
-    </select>
+    <input type="hidden" id="jenisLogin" value="petugas">
+    <div id="pilihJenis">
+      <button type="button" id="pilihPetugas" class="aktif" onclick="pilihJenis('petugas')">Petugas</button>
+      <button type="button" id="pilihSantri" onclick="pilihJenis('santri')">Santri</button>
+    </div>
     <label id="lblUser">Username</label>
     <input id="user" autocomplete="off" autocapitalize="none" autocorrect="off">
     <label id="lblPass">Password</label>
@@ -497,6 +502,13 @@ function tampilkanHalaman() {
   siapkanMenu();
 }
 
+function pilihJenis(jenis) {
+  $('jenisLogin').value = jenis;
+  $('pilihPetugas').classList.toggle('aktif', jenis === 'petugas');
+  $('pilihSantri').classList.toggle('aktif', jenis === 'santri');
+  gantiJenisLogin();
+}  
+  
 function gantiJenisLogin() {
   const santri = $('jenisLogin').value === 'santri';
   $('lblUser').textContent = santri ? 'NISN' : 'Username';
