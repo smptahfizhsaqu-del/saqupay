@@ -42,6 +42,21 @@
   #kfKet { font-size: 13px; color: #4a5a52; margin-bottom: 14px; }
   #kfTombol { display: flex; gap: 8px; }
   #kfTombol button { flex: 1; width: auto; margin: 0; padding: 10px; font-size: 14px; }
+  
+  /* ===== Kotak isian ===== */
+  #ifLatar { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.45);
+             display: flex; align-items: center; justify-content: center; padding: 16px; }
+  #ifLatar.hide { display: none; }
+  #ifKotak { background: #fff; border-radius: 12px; padding: 18px; width: 100%; max-width: 320px;
+             box-shadow: 0 4px 16px rgba(0,0,0,.25); }
+  #ifJudul { font-size: 16px; font-weight: bold; margin-bottom: 6px; }
+  #ifKet { font-size: 13px; color: #4a5a52; margin-bottom: 8px; }
+  #ifKotak label { font-size: 12px; margin: 8px 0 3px; }
+  #ifKotak input { font-size: 16px; padding: 8px 10px; min-height: 0; }
+  #ifPesan { font-size: 12px; color: #8b1a10; margin-top: 6px; }
+  #ifPesan:empty { display: none; }
+  #ifTombol { display: flex; gap: 8px; margin-top: 12px; }
+  #ifTombol button { flex: 1; width: auto; margin: 0; padding: 10px; font-size: 14px; }
 
   /* ===== Menu: HP = bar bawah, laptop = menu samping ===== */
   #menu { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex;
@@ -363,6 +378,26 @@
     </div>
   </div>
 </div>
+
+<div id="ifLatar" class="hide" onclick="if (event.target === this) isianTutup(null)">
+  <div id="ifKotak" role="dialog" aria-modal="true">
+    <div id="ifJudul"></div>
+    <div id="ifKet"></div>
+    <div id="ifBlok1">
+      <label id="ifLabel1"></label>
+      <input id="ifIsi1" autocomplete="off">
+    </div>
+    <div id="ifBlok2">
+      <label id="ifLabel2"></label>
+      <input id="ifIsi2" autocomplete="off">
+    </div>
+    <div id="ifPesan"></div>
+    <div id="ifTombol">
+      <button type="button" class="abu" onclick="isianTutup(null)">Batal</button>
+      <button type="button" id="ifYa" onclick="isianKirim()">Kirim</button>
+    </div>
+  </div>
+</div>
   
 <nav id="menu" class="hide"></nav>
 
@@ -417,6 +452,68 @@ function konfirmasiTutup(hasil) {
 
 document.addEventListener('keydown', function (ev) {
   if (ev.key === 'Escape' && konfirmasiSelesai) konfirmasiTutup(false);
+});
+
+// ----- Kotak isian -----
+let isianSelesai = null, isianKolom = [];
+
+function isian(judul, ket, kolom, labelYa, merah) {
+  return new Promise(function (selesai) {
+    if (isianSelesai) isianSelesai(null);
+    isianKolom = kolom;
+    $('ifJudul').textContent = judul;
+    $('ifKet').textContent = ket;
+    for (let i = 1; i <= 2; i++) {
+      const k = kolom[i - 1];
+      $('ifBlok' + i).style.display = k ? 'block' : 'none';
+      if (k) {
+        $('ifLabel' + i).textContent = k.label;
+        $('ifIsi' + i).maxLength = k.maks;
+        $('ifIsi' + i).value = '';
+      }
+    }
+    $('ifPesan').textContent = '';
+    const ya = $('ifYa');
+    ya.textContent = labelYa;
+    ya.style.background = merah ? '#a33a2d' : '#1b5e3f';
+    $('ifLatar').classList.remove('hide');
+    isianSelesai = selesai;
+    $('ifIsi1').focus();
+  });
+}
+
+function isianKirim() {
+  const nilai = [];
+  for (let i = 0; i < isianKolom.length; i++) {
+    const k = isianKolom[i];
+    const v = $('ifIsi' + (i + 1)).value.trim().replace(/\s+/g, ' ');
+    if (v.length < k.min) {
+      $('ifPesan').textContent = k.label + ' wajib diisi (minimal ' + k.min + ' huruf)';
+      $('ifIsi' + (i + 1)).focus();
+      return;
+    }
+    nilai.push(v);
+  }
+  isianTutup(nilai);
+}
+
+function isianTutup(hasil) {
+  $('ifLatar').classList.add('hide');
+  const s = isianSelesai;
+  isianSelesai = null;
+  if (s) s(hasil);
+}
+
+document.addEventListener('keydown', function (ev) {
+  if (ev.key === 'Escape' && isianSelesai) isianTutup(null);
+});
+$('ifIsi1').addEventListener('keydown', function (ev) {
+  if (ev.key !== 'Enter') return;
+  ev.preventDefault();
+  if (isianKolom.length > 1) $('ifIsi2').focus(); else isianKirim();
+});
+$('ifIsi2').addEventListener('keydown', function (ev) {
+  if (ev.key === 'Enter') { ev.preventDefault(); isianKirim(); }
 });
   
 async function panggil(fn, ...args) {
@@ -872,10 +969,12 @@ async function muatTrx24(sorot) {
 }
 
 async function ajukanBatal(x) {
-  const alasan = prompt('Alasan membatalkan ' + x.penjual + ' ' + rupiah(x.nominal) +
-    ' (' + x.santri + '). Sebutkan juga nama kasir:');
-  if (alasan === null) return;
-  if (alasan.trim().length < 3) { tampil('pesanTrx24', 'Alasan wajib diisi', 'err'); return; }
+  const isi = await isian('Ajukan pembatalan',
+    x.penjual + ' ' + rupiah(x.nominal) + ' (' + x.santri + ')',
+    [{ label: 'Nama kasir', maks: 20, min: 2 }, { label: 'Alasan', maks: 60, min: 3 }],
+    'Kirim', false);
+  if (isi === null) return;
+  const alasan = 'Kasir: ' + isi[0] + '. Alasan: ' + isi[1];
   try {
     const r = await panggil('apiAjukanBatal', token, x.id_transaksi, x.id_penjual, alasan.trim());
     if (sesiHabis(r)) return;
@@ -1139,8 +1238,10 @@ async function muatPembatalan() {
 async function prosesPembatalan(x, aksi) {
   let catatan = '';
   if (aksi === 'tolak') {
-    catatan = prompt('Alasan penolakan:');
-    if (catatan === null) return;
+    const isi = await isian('Tolak pengajuan', 'Tuliskan alasan penolakan.',
+      [{ label: 'Alasan penolakan', maks: 80, min: 3 }], 'Tolak', true);
+    if (isi === null) return;
+    catatan = isi[0];
   } else if (!(await konfirmasi('Setujui pembatalan?',
       'Saldo ' + x.santri + ' dikembalikan ' + rupiah(x.nominal) + ' dan penjualan ' + x.penjual + ' berkurang.',
       'Setujui', false))) {
