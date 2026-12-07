@@ -410,6 +410,7 @@ let token = null, sesi = null, kartuAktif = null, pemindai = null;
 let daftarPenjual = [];
 let kelasTerpilih = '', awalTerpilih = '', akhirTerpilih = '';
 let menuLama = null;
+let krIdMinta = '', bIdMinta = '';
 let krPenjual = [], krMenu = {}, krItems = [], krKartuAktif = null, krTimer = null, krIdTerakhir = '';
 
 // ----- Fungsi umum -----
@@ -515,6 +516,11 @@ $('ifIsi1').addEventListener('keydown', function (ev) {
 $('ifIsi2').addEventListener('keydown', function (ev) {
   if (ev.key === 'Enter') { ev.preventDefault(); isianKirim(); }
 });
+
+function idUnik() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+}
   
 async function panggil(fn, ...args) {
   const res = await fetch(API_URL, {
@@ -868,7 +874,8 @@ async function krBayar() {
   }
   $('btnKrBayar').disabled = true;
   try {
-    const r = await panggil('apiBayarKeranjang', token, krKartuAktif.id, pin, krItems);
+    if (!krIdMinta) krIdMinta = idUnik();
+    const r = await panggil('apiBayarKeranjang', token, krKartuAktif.id, pin, krItems, krIdMinta);
     $('krPin').value = '';
     if (sesiHabis(r)) return;
     if (r.ok) {
@@ -880,6 +887,7 @@ async function krBayar() {
       krItems = [];
       krTampil();
       krIdTerakhir = r.id_transaksi;
+      krIdMinta = '';
       krTimer = setTimeout(krTransaksiBaru, 15000);
     } else if (r.pesan.indexOf('PIN salah') === 0 && r.pesan.indexOf('dikunci') === -1) {
       tampil('pesanKr', r.pesan, 'err');
@@ -889,13 +897,14 @@ async function krBayar() {
       tampil('pesanKr', r.pesan, 'err');
     }
   } catch (e) {
-    tampil('pesanKr', 'Koneksi bermasalah. Cek dulu riwayat transaksi sebelum mengulang.', 'err');
+    tampil('pesanKr', 'Koneksi bermasalah. Tekan Bayar lagi, saldo tidak akan terpotong dua kali.', 'err');
   } finally {
     $('btnKrBayar').disabled = false;
   }
 }
 
 function krKembali() {
+  krIdMinta = '';
   krKartuAktif = null;
   $('krKartu').value = '';
   $('krPin').value = '';
@@ -1144,6 +1153,7 @@ function tampilWaTopup(r) {
   
 // ----- Bendahara: top-up -----
 function bendaharaReset() {
+  bIdMinta = '';
   kartuAktif = null;
   $('bId').value = ''; $('bNominal').value = ''; $('bCatatan').value = '';
   lihat('b1', true); lihat('b2', false);
@@ -1178,7 +1188,8 @@ async function bSimpan() {
   if (!kartuAktif || nominal <= 0) { tampil('pesanBend', 'Isi nominal top-up', 'err'); return; }
   $('btnTopup').disabled = true;
   try {
-    const r = await panggil('apiTopup', token, kartuAktif.id, nominal, $('bCatatan').value);
+    if (!bIdMinta) bIdMinta = idUnik();
+    const r = await panggil('apiTopup', token, kartuAktif.id, nominal, $('bCatatan').value, bIdMinta);
     if (sesiHabis(r)) return;
     if (r.ok) {
       bendaharaReset();
@@ -1189,7 +1200,7 @@ async function bSimpan() {
       tampil('pesanBend', r.pesan, 'err');
     }
   } catch (e) {
-    tampil('pesanBend', 'Koneksi bermasalah. Cek dulu riwayat transaksi sebelum mengulang.', 'err');
+    tampil('pesanBend', 'Koneksi bermasalah. Tekan Simpan top-up lagi, saldo tidak akan bertambah dua kali.', 'err');
   } finally {
     $('btnTopup').disabled = false;
   }
