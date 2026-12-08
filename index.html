@@ -391,6 +391,10 @@
       <label id="ifLabel2"></label>
       <input id="ifIsi2" autocomplete="off">
     </div>
+    <div id="ifBlok3">
+      <label id="ifLabel3"></label>
+      <input id="ifIsi3" autocomplete="off">
+    </div>
     <div id="ifPesan"></div>
     <div id="ifTombol">
       <button type="button" class="abu" onclick="isianTutup(null)">Batal</button>
@@ -410,7 +414,7 @@ let token = null, sesi = null, kartuAktif = null, pemindai = null;
 let daftarPenjual = [];
 let kelasTerpilih = '', awalTerpilih = '', akhirTerpilih = '';
 let menuLama = null;
-let krIdMinta = '', bIdMinta = '';
+let krIdMinta = '', bIdMinta = '', bPwSampai = 0;
 let krPenjual = [], krMenu = {}, krItems = [], krKartuAktif = null, krTimer = null, krIdTerakhir = '';
 
 // ----- Fungsi umum -----
@@ -464,12 +468,13 @@ function isian(judul, ket, kolom, labelYa, merah) {
     isianKolom = kolom;
     $('ifJudul').textContent = judul;
     $('ifKet').textContent = ket;
-    for (let i = 1; i <= 2; i++) {
+    for (let i = 1; i <= 3; i++) {
       const k = kolom[i - 1];
       $('ifBlok' + i).style.display = k ? 'block' : 'none';
       if (k) {
         $('ifLabel' + i).textContent = k.label;
         $('ifIsi' + i).maxLength = k.maks;
+        $('ifIsi' + i).type = k.rahasia ? 'password' : 'text';
         $('ifIsi' + i).value = '';
       }
     }
@@ -487,9 +492,10 @@ function isianKirim() {
   const nilai = [];
   for (let i = 0; i < isianKolom.length; i++) {
     const k = isianKolom[i];
-    const v = $('ifIsi' + (i + 1)).value.trim().replace(/\s+/g, ' ');
+    const mentah = $('ifIsi' + (i + 1)).value;
+    const v = k.rahasia ? mentah : mentah.trim().replace(/\s+/g, ' ');
     if (v.length < k.min) {
-      $('ifPesan').textContent = k.label + ' wajib diisi (minimal ' + k.min + ' huruf)';
+      $('ifPesan').textContent = k.label + ' wajib diisi' + (k.min > 1 ? ' (minimal ' + k.min + ' huruf)' : '');
       $('ifIsi' + (i + 1)).focus();
       return;
     }
@@ -498,8 +504,13 @@ function isianKirim() {
   isianTutup(nilai);
 }
 
+$('ifIsi3').addEventListener('keydown', function (ev) {
+  if (ev.key === 'Enter') { ev.preventDefault(); isianKirim(); }
+});
+  
 function isianTutup(hasil) {
   $('ifLatar').classList.add('hide');
+  $('ifIsi1').value = ''; $('ifIsi2').value = ''; $('ifIsi3').value = '';
   const s = isianSelesai;
   isianSelesai = null;
   if (s) s(hasil);
@@ -514,7 +525,9 @@ $('ifIsi1').addEventListener('keydown', function (ev) {
   if (isianKolom.length > 1) $('ifIsi2').focus(); else isianKirim();
 });
 $('ifIsi2').addEventListener('keydown', function (ev) {
-  if (ev.key === 'Enter') { ev.preventDefault(); isianKirim(); }
+  if (ev.key !== 'Enter') return;
+  ev.preventDefault();
+  if (isianKolom.length > 2) $('ifIsi3').focus(); else isianKirim();
 });
 
 function idUnik() {
@@ -566,6 +579,7 @@ function sesiHabis(r) {
 
 function keluarLokal(pesan) {
   token = null; sesi = null; kartuAktif = null;
+  bPwSampai = 0;
   hapusSesi();
   tutupKamera();
   clearTimeout(krTimer);
@@ -980,12 +994,13 @@ async function muatTrx24(sorot) {
 async function ajukanBatal(x) {
   const isi = await isian('Ajukan pembatalan',
     x.penjual + ' ' + rupiah(x.nominal) + ' (' + x.santri + ')',
-    [{ label: 'Nama kasir', maks: 20, min: 2 }, { label: 'Alasan', maks: 60, min: 3 }],
+    [{ label: 'Nama kasir', maks: 20, min: 2 }, { label: 'Alasan', maks: 60, min: 3 },
+     { label: 'Password', maks: 100, min: 1, rahasia: true }],
     'Kirim', false);
   if (isi === null) return;
   const alasan = 'Kasir: ' + isi[0] + '. Alasan: ' + isi[1];
   try {
-    const r = await panggil('apiAjukanBatal', token, x.id_transaksi, x.id_penjual, alasan.trim());
+    const r = await panggil('apiAjukanBatal', token, x.id_transaksi, x.id_penjual, alasan.trim(), isi[2]);
     if (sesiHabis(r)) return;
     tampil('pesanTrx24', r.ok ? '✔ Pengajuan terkirim, menunggu persetujuan bendahara' : r.pesan,
       r.ok ? 'ok' : 'err');
@@ -1186,16 +1201,26 @@ async function bCek() {
 async function bSimpan() {
   const nominal = angka($('bNominal').value);
   if (!kartuAktif || nominal <= 0) { tampil('pesanBend', 'Isi nominal top-up', 'err'); return; }
+  let password = '';
+  if (Date.now() > bPwSampai) {
+    const isiPw = await isian('Konfirmasi top-up',
+      $('bNama').textContent + ' | ' + rupiah(nominal),
+      [{ label: 'Password', maks: 100, min: 1, rahasia: true }], 'Simpan top-up', false);
+    if (isiPw === null) return;
+    password = isiPw[0];
+  }
   $('btnTopup').disabled = true;
   try {
     if (!bIdMinta) bIdMinta = idUnik();
-    const r = await panggil('apiTopup', token, kartuAktif.id, nominal, $('bCatatan').value, bIdMinta);
+    const r = await panggil('apiTopup', token, kartuAktif.id, nominal, $('bCatatan').value, bIdMinta, password);
+    if (r.butuh_password) bPwSampai = 0;
     if (sesiHabis(r)) return;
     if (r.ok) {
       bendaharaReset();
       tampil('pesanBend', '✔ Top-up berhasil: ' + r.nama + ' +' + rupiah(r.nominal) +
         ' | Saldo baru ' + rupiah(r.saldo_sesudah), 'ok');
       tampilWaTopup(r);
+      if (password) bPwSampai = Date.now() + 290000;
     } else {
       tampil('pesanBend', r.pesan, 'err');
     }
@@ -1247,19 +1272,21 @@ async function muatPembatalan() {
 }
 
 async function prosesPembatalan(x, aksi) {
-  let catatan = '';
+  let catatan = '', password = '';
   if (aksi === 'tolak') {
     const isi = await isian('Tolak pengajuan', 'Tuliskan alasan penolakan.',
       [{ label: 'Alasan penolakan', maks: 80, min: 3 }], 'Tolak', true);
     if (isi === null) return;
     catatan = isi[0];
-  } else if (!(await konfirmasi('Setujui pembatalan?',
+  } else {
+    const isiPw = await isian('Setujui pembatalan?',
       'Saldo ' + x.santri + ' dikembalikan ' + rupiah(x.nominal) + ' dan penjualan ' + x.penjual + ' berkurang.',
-      'Setujui', false))) {
-    return;
+      [{ label: 'Password', maks: 100, min: 1, rahasia: true }], 'Setujui', false);
+    if (isiPw === null) return;
+    password = isiPw[0];
   }
   try {
-    const r = await panggil('apiProsesPembatalan', token, x.id, aksi, catatan);
+    const r = await panggil('apiProsesPembatalan', token, x.id, aksi, catatan, password);
     if (sesiHabis(r)) return;
     tampil('pesanBatal', r.ok ? '✔ ' + r.pesan : r.pesan, r.ok ? 'ok' : 'err');
     muatPembatalan();
