@@ -217,6 +217,25 @@
       <div id="pesanKr" class="pesan"></div>
     </div>
 
+    <div id="mKelolaMenu" class="kartu">
+      <div class="besar">Kelola menu</div>
+      <label>Penjual</label>
+      <select id="kmPenjual" onchange="kmGantiPenjual()"></select>
+      <div class="dua">
+        <div>
+          <div id="kmDaftar" style="margin:8px 0">Memuat...</div>
+        </div>
+        <div>
+          <label id="kmJudul">Tambah menu baru</label>
+          <input id="kmNama" autocomplete="off" maxlength="50" placeholder="Nama menu">
+          <input id="kmHarga" inputmode="numeric" autocomplete="off" placeholder="Harga (Rp), boleh dikosongkan" style="margin-top:6px">
+          <button id="kmSimpan" onclick="kmSimpanMenu()">Tambah menu</button>
+          <button id="kmBatal" class="abu hide" onclick="kmBatalUbah()">Batal ubah</button>
+          <div id="pesanKm" class="pesan"></div>
+        </div>
+      </div>
+    </div>
+    
     <div id="mTrx24" class="kartu">
       <div class="besar">Transaksi 24 jam terakhir</div>
       <button class="abu" onclick="muatTrx24('')">Muat ulang</button>
@@ -940,6 +959,133 @@ function krPintasBatal() {
   if (i >= 0) bukaMenu(i, id);
 }
 
+// ----- Kasir: kelola menu semua penjual -----
+let kmMenu = {}, kmMenuLama = null;
+
+async function kmMuat() {
+  try {
+    const r = await panggil('apiDaftarMenuSemua', token);
+    if (sesiHabis(r)) return;
+    if (!r.ok) { tampil('pesanKm', r.pesan, 'err'); return; }
+    kmMenu = r.menu;
+    const pilih = $('kmPenjual');
+    const terpilih = pilih.value;
+    pilih.innerHTML = '';
+    r.penjual.forEach(function (p) {
+      const o = document.createElement('option');
+      o.value = p.id;
+      o.textContent = p.nama;
+      pilih.appendChild(o);
+    });
+    if (terpilih) pilih.value = terpilih;
+    kmTampil();
+  } catch (e) {
+    tampil('pesanKm', 'Gagal memuat daftar menu', 'err');
+  }
+}
+
+function kmGantiPenjual() {
+  kmBatalUbah();
+  sembunyi('pesanKm');
+  kmTampil();
+}
+
+function kmTampil() {
+  const id = $('kmPenjual').value;
+  const kotak = $('kmDaftar');
+  kotak.innerHTML = '';
+  if (!id) { kotak.textContent = 'Belum ada penjual aktif.'; return; }
+  const daftar = kmMenu[id] || [];
+  if (daftar.length === 0) {
+    kotak.textContent = 'Penjual ini belum punya menu. Tambahkan di samping atau di bawah.';
+    return;
+  }
+  daftar.forEach(function (x) {
+    const baris = document.createElement('div');
+    baris.style.cssText = 'display:flex;align-items:center;gap:6px;border-bottom:1px solid #e2e8e4;padding:6px 0';
+    const teks = document.createElement('div');
+    teks.style.cssText = 'flex:1';
+    teks.textContent = x.harga > 0 ? x.nama + ' (' + rupiah(x.harga) + ')' : x.nama;
+    const ubah = document.createElement('button');
+    ubah.textContent = 'Ubah';
+    ubah.className = 'abu';
+    ubah.style.cssText = 'width:auto;margin:0;padding:6px 10px;font-size:13px';
+    ubah.onclick = function () { kmMulaiUbah(x.nama, x.harga); };
+    const hapus = document.createElement('button');
+    hapus.textContent = 'Hapus';
+    hapus.style.cssText = 'width:auto;margin:0;padding:6px 10px;font-size:13px;background:#a33a2d';
+    hapus.onclick = function () { kmHapus(x.nama); };
+    baris.appendChild(teks);
+    baris.appendChild(ubah);
+    baris.appendChild(hapus);
+    kotak.appendChild(baris);
+  });
+}
+
+function kmMulaiUbah(nama, harga) {
+  kmMenuLama = nama;
+  $('kmNama').value = nama;
+  $('kmHarga').value = harga > 0 ? harga : '';
+  $('kmJudul').textContent = 'Ubah menu: ' + nama;
+  $('kmSimpan').textContent = 'Simpan perubahan';
+  lihat('kmBatal', true);
+  sembunyi('pesanKm');
+  $('kmNama').focus();
+}
+
+function kmBatalUbah() {
+  kmMenuLama = null;
+  $('kmNama').value = '';
+  $('kmHarga').value = '';
+  $('kmJudul').textContent = 'Tambah menu baru';
+  $('kmSimpan').textContent = 'Tambah menu';
+  lihat('kmBatal', false);
+}
+
+async function kmSimpanMenu() {
+  const id = $('kmPenjual').value;
+  const nama = $('kmNama').value.trim();
+  const harga = angka($('kmHarga').value);
+  if (!id) { tampil('pesanKm', 'Pilih penjual dulu', 'err'); return; }
+  if (!nama) { tampil('pesanKm', 'Isi nama menu', 'err'); return; }
+  $('kmSimpan').disabled = true;
+  try {
+    const r = kmMenuLama === null
+      ? await panggil('apiTambahMenuKasir', token, id, nama, harga)
+      : await panggil('apiUbahMenuKasir', token, id, kmMenuLama, nama, harga);
+    if (sesiHabis(r)) return;
+    if (r.ok) {
+      const diubah = kmMenuLama !== null;
+      kmBatalUbah();
+      tampil('pesanKm', diubah ? '✔ Menu diperbarui' : '✔ Menu ditambahkan', 'ok');
+      kmMuat();
+    } else {
+      tampil('pesanKm', r.pesan, 'err');
+    }
+  } catch (e) {
+    tampil('pesanKm', 'Koneksi bermasalah, coba lagi', 'err');
+  } finally {
+    $('kmSimpan').disabled = false;
+  }
+}
+
+async function kmHapus(nama) {
+  if (!(await konfirmasi('Hapus menu?', '"' + nama + '" akan dihapus secara permanen.', 'Hapus', true))) return;
+  try {
+    const r = await panggil('apiHapusMenuKasir', token, $('kmPenjual').value, nama);
+    if (sesiHabis(r)) return;
+    if (r.ok) {
+      if (kmMenuLama === nama) kmBatalUbah();
+      tampil('pesanKm', '✔ Menu dihapus', 'ok');
+      kmMuat();
+    } else {
+      tampil('pesanKm', r.pesan, 'err');
+    }
+  } catch (e) {
+    tampil('pesanKm', 'Koneksi bermasalah, coba lagi', 'err');
+  }
+}
+  
 // ----- Kasir: transaksi 24 jam dan pengajuan pembatalan -----
 async function muatTrx24(sorot) {
   const kotak = $('daftarTrx24');
@@ -1597,6 +1743,7 @@ const MENU = {
   ],
   kasir: [
     { kunci: 'kasir', nama: 'Kasir', ikon: IKON.keranjang, pane: ['mKasir'], muat: krMuat },
+    { kunci: 'kelola', nama: 'Kelola Menu', ikon: IKON.toko, pane: ['mKelolaMenu'], muat: kmMuat },
     { kunci: 'trx24', nama: 'Transaksi 24 Jam', ikon: IKON.jam, pane: ['mTrx24'],
       muat: function (sorot) { muatTrx24(sorot || ''); } }
   ],
@@ -1661,6 +1808,8 @@ enter('krKartu', krCekKartu);
 enter('krPin', krBayar);
 enter('krNamaManual', function () { $('krHargaManual').focus(); });
 enter('krHargaManual', krTambahManual);
+enter('kmNama', function () { $('kmHarga').focus(); });
+enter('kmHarga', kmSimpanMenu);
 
 window.onload = function () {
   isiRentang('bulan_ini');
