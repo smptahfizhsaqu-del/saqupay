@@ -31,6 +31,18 @@
   .besar { font-size: 22px; font-weight: bold; margin-bottom: 6px; }
   .hide { display: none; }
   .pane-off { display: none !important; }
+
+  /* ===== Pita proses ===== */
+  #pitaProses { position: fixed; top: calc(10px + env(safe-area-inset-top, 0px)); left: 50%;
+                transform: translateX(-50%); z-index: 200; display: none; align-items: center;
+                gap: 8px; background: #1b5e3f; color: #fff; font-size: 13px; padding: 8px 14px;
+                border-radius: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.3);
+                pointer-events: none; white-space: nowrap; }
+  #pitaProses.tampil { display: flex; }
+  #pitaProses i { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.4);
+                  border-top-color: #fff; border-radius: 50%;
+                  animation: putarProses .8s linear infinite; }
+  @keyframes putarProses { to { transform: rotate(360deg); } }
   
   /* ===== Kotak konfirmasi ===== */
   #kfLatar { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.45);
@@ -421,6 +433,8 @@
     </div>
   </div>
 </div>
+
+<div id="pitaProses" role="status" aria-live="polite"><i></i><span>sabar.. lagi diproses</span></div>
   
 <nav id="menu" class="hide"></nav>
 
@@ -554,13 +568,35 @@ function idUnik() {
   return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
 }
   
+let prosesJalan = 0, prosesTimer = null;
+
+function prosesMulai() {
+  prosesJalan++;
+  if (prosesJalan === 1) {
+    prosesTimer = setTimeout(function () { $('pitaProses').classList.add('tampil'); }, 400);
+  }
+}
+
+function prosesSelesai() {
+  prosesJalan = Math.max(0, prosesJalan - 1);
+  if (prosesJalan === 0) {
+    clearTimeout(prosesTimer);
+    $('pitaProses').classList.remove('tampil');
+  }
+}
+
 async function panggil(fn, ...args) {
-  const res = await fetch(API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ fn: fn, args: args })
-  });
-  return await res.json();
+  prosesMulai();
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ fn: fn, args: args })
+    });
+    return await res.json();
+  } finally {
+    prosesSelesai();
+  }
 }
 
 function tabelDari(kepala, baris, kolomKanan) {
