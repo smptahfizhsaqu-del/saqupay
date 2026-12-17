@@ -1521,15 +1521,27 @@ function pPilih() {
   $('pNominal').value = p.belum_cair > 0 ? p.belum_cair : '';
 }
 
+let cairIdMinta = '', cairKunciMinta = '';
+
 async function pCairkan() {
   const id = $('pPenjual').value;
   const nominal = angka($('pNominal').value);
   if (!id || nominal <= 0) { tampil('pesanCair', 'Pilih penjual dan isi nominal', 'err'); return; }
+  const p = daftarPenjual.filter(function (x) { return x.id_penjual === id; })[0];
+  const isiPw = await isian('Konfirmasi pencairan', (p ? p.nama : id) + ' | ' + rupiah(nominal),
+    [{ label: 'Password', maks: 100, min: 1, rahasia: true }], 'Cairkan', false);
+  if (isiPw === null) return;
+  const kunciMinta = id + '|' + nominal;
+  if (!cairIdMinta || cairKunciMinta !== kunciMinta) {
+    cairIdMinta = idUnik();
+    cairKunciMinta = kunciMinta;
+  }
   $('btnCair').disabled = true;
   try {
-    const r = await panggil('apiPencairan', token, id, nominal, $('pCatatan').value);
+    const r = await panggil('apiPencairan', token, id, nominal, $('pCatatan').value, cairIdMinta, isiPw[0]);
     if (sesiHabis(r)) return;
     if (r.ok) {
+      cairIdMinta = '';
       $('pCatatan').value = '';
       await muatPenjual();
       tampil('pesanCair', '✔ Pencairan ' + rupiah(r.nominal) + ' untuk ' + r.nama +
@@ -1538,7 +1550,7 @@ async function pCairkan() {
       tampil('pesanCair', r.pesan, 'err');
     }
   } catch (e) {
-    tampil('pesanCair', 'Koneksi bermasalah. Cek dulu riwayat transaksi sebelum mengulang.', 'err');
+    tampil('pesanCair', 'Koneksi bermasalah. Tekan Cairkan lagi, dana tidak akan tercatat cair dua kali.', 'err');
   } finally {
     $('btnCair').disabled = false;
   }
