@@ -128,7 +128,7 @@
     #krMenu button { flex: 1 1 30% !important; }
 
     #kr2, #kr3, #kamera { max-width: 520px; margin-left: auto; margin-right: auto; }
-    #b1, #b2, #mSaldo { max-width: 520px; }
+    #b1, #b2, #mSaldo, #mGantiPin { max-width: 520px; }
     #rkKelas { max-width: 320px; }
 
     body.ada-menu .kartu table { font-size: 14px !important; }
@@ -293,6 +293,18 @@
       <div id="sKelas" style="color:#4a5a52"></div>
       <div style="margin-top:10px;color:#4a5a52">Saldo</div>
       <div class="besar" id="sSaldo" style="font-size:30px;color:#1b5e3f"></div>
+    </div>
+      <div id="mGantiPin" class="kartu">
+      <div class="besar">Ganti PIN</div>
+      <div style="font-size:13px;color:#4a5a52">PIN 6 sampai 8 angka. Setelah berhasil, kamu akan keluar dan masuk lagi dengan PIN baru.</div>
+      <label>PIN lama</label>
+      <input id="gpLama" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
+      <label>PIN baru</label>
+      <input id="gpBaru" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
+      <label>Ulangi PIN baru</label>
+      <input id="gpUlang" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
+      <button id="btnGantiPin" onclick="gantiPinKlik()">Ganti PIN</button>
+      <div id="pesanGp" class="pesan"></div>
     </div>
     <div id="mRincian" class="kartu">
       <div class="besar">Rincian transaksi</div>
@@ -1747,6 +1759,36 @@ async function sMuatRiwayat() {
   }
 }
 
+// ----- Santri: ganti PIN -----
+function gpBersih() {
+  $('gpLama').value = ''; $('gpBaru').value = ''; $('gpUlang').value = '';
+  sembunyi('pesanGp');
+}
+
+async function gantiPinKlik() {
+  const lama = $('gpLama').value, baru = $('gpBaru').value, ulang = $('gpUlang').value;
+  if (!lama) { tampil('pesanGp', 'Isi PIN lama', 'err'); $('gpLama').focus(); return; }
+  if (!/^\d{6,8}$/.test(baru)) { tampil('pesanGp', 'PIN baru harus 6 sampai 8 angka', 'err'); $('gpBaru').focus(); return; }
+  if (baru !== ulang) { tampil('pesanGp', 'Ulangi PIN baru tidak sama dengan PIN baru', 'err'); $('gpUlang').focus(); return; }
+  $('btnGantiPin').disabled = true;
+  try {
+    const r = await panggil('apiGantiPinSantri', token, lama, baru);
+    if (sesiHabis(r)) return;
+    if (r.ok) {
+      gpBersih();
+      keluarLokal('');
+      tampil('pesanLogin', '✔ PIN berhasil diganti. Silakan masuk dengan PIN baru.', 'ok');
+    } else {
+      tampil('pesanGp', r.pesan, 'err');
+      $('gpLama').value = '';
+    }
+  } catch (e) {
+    tampil('pesanGp', 'Koneksi bermasalah. Kalau PIN sudah berubah, keluar lalu masuk dengan PIN baru.', 'err');
+  } finally {
+    $('btnGantiPin').disabled = false;
+  }
+}
+  
 // ----- Menu per peran (aman: elemen yang tidak ditemukan dilewati) -----
 let daftarMenuAktif = [], menuSudah = {};
 
@@ -1765,7 +1807,8 @@ const IKON = {
   toko: ikon('<path d="M4 10l1-5h14l1 5"/><path d="M5 10v9h14v-9"/><path d="M4 10a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0"/>'),
   grafik: ikon('<path d="M5 20V12M12 20V5M19 20V9"/>'),
   koin: ikon('<circle cx="12" cy="12" r="9"/><path d="M14.5 9a2.5 2 0 0 0-2.5-1.5c-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2A2.5 2 0 0 1 9.5 15M12 6v1.5M12 16.5V18"/>'),
-  struk: ikon('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>')
+  struk: ikon('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
+  gembok: ikon('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>')
 };
 
 // pane = id elemen yang ditampilkan saat menu aktif. sekali = data dimuat hanya sekali per login.
@@ -1789,7 +1832,8 @@ const MENU = {
   ],
   santri: [
     { kunci: 'saldo', nama: 'Saldo', ikon: IKON.koin, pane: ['mSaldo'], muat: sMuat },
-    { kunci: 'rincian', nama: 'Rincian', ikon: IKON.struk, pane: ['mRincian'], sekali: true, muat: sMuatRiwayat }
+    { kunci: 'rincian', nama: 'Rincian', ikon: IKON.struk, pane: ['mRincian'], sekali: true, muat: sMuatRiwayat },
+    { kunci: 'gantipin', nama: 'Ganti PIN', ikon: IKON.gembok, pane: ['mGantiPin'], muat: gpBersih }
   ]
 };
 
@@ -1844,6 +1888,9 @@ enter('krKartu', krCekKartu);
 enter('krPin', krBayar);
 enter('krNamaManual', function () { $('krHargaManual').focus(); });
 enter('krHargaManual', krTambahManual);
+enter('gpLama', function () { $('gpBaru').focus(); });
+enter('gpBaru', function () { $('gpUlang').focus(); });
+enter('gpUlang', gantiPinKlik);
 enter('kmNama', function () { $('kmHarga').focus(); });
 enter('kmHarga', kmSimpanMenu);
 
